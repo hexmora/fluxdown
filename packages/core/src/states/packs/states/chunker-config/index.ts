@@ -9,5 +9,5 @@ export * from './type';
 export const ChunkerConfig = /*#__PURE__*/ memoReturns(function ChunkerConfig({
   config,
 }: ChunkerConfigInputs): TextChunkerConfig {
-  return pick(config, ['indentedCode', 'setextHeading', 'tex']);
+  return pick(config, ['chunk', 'indentedCode', 'setextHeading', 'tex']);
 }, isEqual);

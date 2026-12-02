@@ -63,6 +63,7 @@ const BUILD = {
   tex: false,
   indentedCode: false,
   setextHeading: false,
+  chunk: true,
 };
 
 export const createPipeline = (smooth: boolean) => {

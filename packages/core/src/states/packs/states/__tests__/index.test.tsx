@@ -74,6 +74,7 @@ const DEFAULT_CONFIG: BlockCompilerConfig = {
   tex: false,
   indentedCode: false,
   setextHeading: false,
+  chunk: true,
 };
 
 const getPluggableClass = <T extends IPluginWithConfig>(pluggable: IPluggable<T, unknown>) => {

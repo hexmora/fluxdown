@@ -1,3 +1,4 @@
+import { isEmpty } from '@fluxdown/utils';
 import { shallowEqual } from 'shallow-equal';
 import { once, useDefaults, useMap } from 'stative';
 
@@ -13,13 +14,26 @@ export const TextChunker = /*#__PURE__*/ once(function TextChunker({
   patches,
   text,
 }: TextChunkerInputs) {
-  const config = useDefaults(_config, { indentedCode: true, setextHeading: true, tex: true });
+  const config = useDefaults(_config, {
+    chunk: true,
+    indentedCode: true,
+    setextHeading: true,
+    tex: true,
+  });
 
-  const chunker = new LexerChunker();
+  let chunker: LexerChunker | null = null;
 
-  const texts = useMap([text, config], ([currentText, currentConfig]) =>
-    chunker.chunk(currentText, currentConfig),
-  );
+  const texts = useMap([text, config], ([currentText, currentConfig]) => {
+    if (!currentConfig.chunk) {
+      chunker = null;
+
+      return isEmpty(currentText) ? [] : [currentText];
+    }
+
+    chunker ??= new LexerChunker();
+
+    return chunker.chunk(currentText, currentConfig);
+  });
 
   return useMap([texts, patches], mapBlockSections, shallowEqual);
 });
