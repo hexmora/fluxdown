@@ -1,8 +1,7 @@
 import type { Paragraph, Parent, PhrasingContent, RootContent } from 'mdast';
 
-import { decodeString } from 'micromark-util-decode-string';
-
 import {
+  decodeMarkdownString,
   getRepairInlineSource,
   isEscaped,
   isRepairNodeType,
@@ -150,7 +149,7 @@ const getReferenceParagraphSource = (node: Paragraph, parents: Parent[]): string
       raw === undefined ||
       (child.type === 'text' &&
         normalizeReferenceLineSpacing(
-          decodeString(normalizeReferenceContainerSource(raw, parents)),
+          decodeMarkdownString(normalizeReferenceContainerSource(raw, parents)),
         ) !== normalizeReferenceLineSpacing(child.value))
     ) {
       return;
@@ -203,7 +202,7 @@ const getPendingReferenceDefinition = (
 
   return {
     identifier: normalizeRepairReference(match[1] ?? ''),
-    url: destination ? decodeString(destination) : '#',
+    url: destination ? decodeMarkdownString(destination) : '#',
   };
 };
 

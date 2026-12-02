@@ -11,5 +11,3 @@ export const PANDOC_DISPLAY_OPEN = '\\[';
 export const PANDOC_DISPLAY_CLOSE = '\\]';
 
 export const MATH_OPERATOR_PATTERN = /[+*/=^_<>-]/;
-
-export const MARKDOWN_DECODE_SENTINEL = '\uE000';

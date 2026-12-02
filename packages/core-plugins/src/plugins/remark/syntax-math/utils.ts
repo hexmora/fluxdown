@@ -2,12 +2,11 @@ import type { Break, Data, Delete, Emphasis, Parent, Root, RootContent, Strong, 
 import type { InlineMath } from 'mdast-util-math';
 
 import { findLast } from 'lodash-es';
-import { fromMarkdown } from 'mdast-util-from-markdown';
 
+import { decodeMarkdownText } from '../../../utils';
 import {
   BLOCK_MATH_PLACEHOLDER,
   INLINE_MATH_PLACEHOLDER,
-  MARKDOWN_DECODE_SENTINEL,
   MATH_OPERATOR_PATTERN,
   PANDOC_DISPLAY_CLOSE,
   PANDOC_DISPLAY_OPEN,
@@ -34,37 +33,6 @@ interface ParsedLiteral {
 
   preserveFallback: boolean;
 }
-
-const decodeMarkdownText = (value: string): string => {
-  const root = fromMarkdown(`${MARKDOWN_DECODE_SENTINEL}${value}${MARKDOWN_DECODE_SENTINEL}`);
-  const pending: Array<Root | RootContent> = [root];
-  const values: string[] = [];
-
-  while (pending.length > 0) {
-    const node = pending.pop();
-
-    if (!node) {
-      continue;
-    }
-
-    if (node.type === 'text') {
-      values.push(node.value);
-      continue;
-    }
-
-    if ('children' in node) {
-      for (let index = node.children.length - 1; index >= 0; index -= 1) {
-        const child = node.children[index];
-
-        if (child) {
-          pending.push(child);
-        }
-      }
-    }
-  }
-
-  return values.join('').slice(MARKDOWN_DECODE_SENTINEL.length, -MARKDOWN_DECODE_SENTINEL.length);
-};
 
 const isEscaped = (value: string, index: number): boolean => {
   let backslashes = 0;

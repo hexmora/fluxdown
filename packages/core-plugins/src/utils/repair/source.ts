@@ -2,8 +2,8 @@ import type { ProcessMdastRunnerParams } from '@fluxdown/mdast';
 import type { Parent, RootContent } from 'mdast';
 
 import { isArray, isEmpty, isString, keys, toPairs } from 'lodash-es';
-import { decodeString } from 'micromark-util-decode-string';
 
+import { decodeMarkdownString } from '../markdown-decode';
 import { isRepairNodeType } from './node';
 
 interface RepairNodeSnapshot {
@@ -19,7 +19,7 @@ const hasRepairTextSource = (node: Parent | RootContent): boolean => {
   return (
     isRepairNodeType(node, 'text') &&
     isString(node.data?.source) &&
-    decodeString(node.data.source) === node.value
+    decodeMarkdownString(node.data.source) === node.value
   );
 };
 

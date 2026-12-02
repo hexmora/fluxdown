@@ -2,9 +2,8 @@ import type { Data, Paragraph, Parent, PhrasingContent, RootContent } from 'mdas
 import type { Node } from 'unist';
 
 import { isEmpty, isString } from 'lodash-es';
-import { decodeString } from 'micromark-util-decode-string';
 
-import { getRepairInlineSource, isRepairSourceTail } from '../../../utils';
+import { decodeMarkdownString, getRepairInlineSource, isRepairSourceTail } from '../../../utils';
 import {
   hasOpenRepairTableCellSource,
   OPEN_REPAIR_TABLE_CELL,
@@ -69,7 +68,7 @@ const hasCurrentSource = (node: PhrasingContent, quoteDepth: number): boolean =>
   }
 
   if (node.type === 'text') {
-    return decodeString(normalizeSource(source, quoteDepth)) === node.value;
+    return decodeMarkdownString(normalizeSource(source, quoteDepth)) === node.value;
   }
 
   return (
@@ -392,7 +391,7 @@ export const getIncompleteTableParagraph = (
       return;
     }
 
-    const suffix = decodeString(
+    const suffix = decodeMarkdownString(
       normalizeSource(child.data.source.slice(cutoff - childStart), quoteDepth),
     );
 
