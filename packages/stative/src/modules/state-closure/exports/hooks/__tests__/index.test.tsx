@@ -18,6 +18,7 @@ import {
   useDefaultsFalsy,
   useMap,
   useRef,
+  useShared,
   useStableFn,
 } from '../../../../..';
 
@@ -594,6 +595,7 @@ describe('state closure hooks', () => {
   test.each([
     ['useMap', () => useMap(1, (value) => value), 'once'],
     ['useCreate', () => useCreate(1), 'once'],
+    ['useShared', () => useShared(() => 1), 'once'],
     ['useMap', () => useMap([1, 2], ([a, b]) => a + b), 'once'],
     ['useDefaults', () => useDefaults(undefined, 1), 'once'],
     ['useDefaultsFalsy', () => useDefaultsFalsy(false, 1), 'once'],
@@ -785,5 +787,222 @@ describe('state closure hooks', () => {
     expect(source.observed).toBe(false);
 
     source.complete();
+  });
+
+  test('pools shared closures lazily by key and evicts them when the last consumer releases', () => {
+    const source = new BehaviorSubject(1);
+
+    const created = jest.fn();
+
+    const cleaned = jest.fn();
+
+    const Shared = once(({ key, value }: { key: string; value: IReadableClosure<number> }) => {
+      created(key);
+
+      useClearable(() => cleaned(key));
+
+      return useMap(value, (current) => `${key}:${current}`);
+    });
+
+    const Consumer = once(
+      ({ getShared, key }: { getShared: (key: string) => IReadableClosure<string>; key: string }) =>
+        getShared(key),
+    );
+
+    const Host = once(({ value }: { value: IReadableClosure<number> }) => {
+      const getShared = useShared((key: string) => S([Shared, { key, value }]));
+
+      const getSingleton = useShared<string>(() => <Shared key="single" value={value} />);
+
+      expectTypeOf(getShared).toEqualTypeOf<(key: string) => IReadableClosure<string>>();
+
+      expectTypeOf(getSingleton).toEqualTypeOf<() => IReadableClosure<string>>();
+
+      return D({ getShared, getSingleton });
+    });
+
+    const host = render(<Host value={source} />);
+
+    const { getShared, getSingleton } = host.value.value;
+
+    expect(created).not.toHaveBeenCalled();
+
+    const firstA = render(<Consumer getShared={D(getShared)} key="a" />);
+
+    const secondA = render(<Consumer getShared={D(getShared)} key="a" />);
+
+    const firstB = render(<Consumer getShared={D(getShared)} key="b" />);
+
+    const SingleConsumer = once(() => getSingleton());
+
+    const singleA = render(<SingleConsumer />);
+
+    expect(firstA.value.value).toBe('a:1');
+
+    expect(secondA.value.value).toBe('a:1');
+
+    expect(firstB.value.value).toBe('b:1');
+
+    expect(singleA.value.value).toBe('single:1');
+
+    expect(created.mock.calls).toEqual([['a'], ['b'], ['single']]);
+
+    source.next(2);
+
+    expect(firstA.value.value).toBe('a:2');
+
+    expect(secondA.value.value).toBe('a:2');
+
+    expect(firstB.value.value).toBe('b:2');
+
+    firstA.destroy();
+
+    expect(cleaned).not.toHaveBeenCalled();
+
+    source.next(3);
+
+    expect(secondA.value.value).toBe('a:3');
+
+    secondA.destroy();
+
+    expect(cleaned.mock.calls).toEqual([['a']]);
+
+    const rebuiltA = render(<Consumer getShared={D(getShared)} key="a" />);
+
+    expect(rebuiltA.value.value).toBe('a:3');
+
+    expect(created.mock.calls).toEqual([['a'], ['b'], ['single'], ['a']]);
+
+    rebuiltA.destroy();
+
+    firstB.destroy();
+
+    singleA.destroy();
+
+    host.destroy();
+
+    expect(cleaned.mock.calls).toEqual([['a'], ['a'], ['b'], ['single']]);
+
+    expect(source.observed).toBe(false);
+
+    source.complete();
+  });
+
+  test('preserves consumer-owned shared closures after host destruction and rejects new lookups', () => {
+    const source = new BehaviorSubject(1);
+
+    const cleaned = jest.fn();
+
+    const Shared = once(({ value }: { value: IReadableClosure<number> }) => {
+      useClearable(cleaned);
+
+      return value;
+    });
+
+    const Consumer = once(({ getShared }: { getShared: () => IReadableClosure<number> }) =>
+      getShared(),
+    );
+
+    const Host = once(({ value }: { value: IReadableClosure<number> }) => {
+      const getShared = useShared<number>(() => <Shared value={value} />);
+
+      return D(getShared);
+    });
+
+    const host = render(<Host value={source} />);
+
+    const getShared = host.value.value;
+
+    const consumer = render(<Consumer getShared={getShared} />);
+
+    expect(consumer.value.value).toBe(1);
+
+    host.destroy();
+
+    expect(cleaned).not.toHaveBeenCalled();
+
+    expect(() => getShared()).toThrow('Cannot build from a destroyed descriptor graph.');
+
+    source.next(2);
+
+    expect(consumer.value.value).toBe(2);
+
+    consumer.destroy();
+
+    expect(cleaned).toHaveBeenCalledTimes(1);
+
+    expect(source.observed).toBe(false);
+
+    source.complete();
+  });
+
+  test('evicts a detaching shared closure before reentrant lookup and recovers from factory errors', () => {
+    let shouldFail = true;
+
+    let count = 0;
+
+    let reentrant: IReadableClosure<number> | null = null;
+
+    let acquire: ((key: string) => IReadableClosure<number>) | null = null;
+
+    const Shared = once(({ onCleanup }: { onCleanup: () => void }) => {
+      const id = ++count;
+
+      useClearable(onCleanup);
+
+      return ReactiveState.of(id);
+    });
+
+    const Host = once(() => {
+      const getShared = useShared((key: string) => {
+        if (key === 'flaky' && shouldFail) {
+          shouldFail = false;
+
+          throw new Error('temporary failure');
+        }
+
+        return (
+          <Shared
+            onCleanup={D(() => {
+              if (!reentrant && key === 'reenter') {
+                reentrant = acquire?.('reenter') ?? null;
+              }
+            })}
+          />
+        );
+      });
+
+      return D(getShared);
+    });
+
+    const host = render(<Host />);
+
+    const getShared = host.value.value;
+
+    acquire = getShared;
+
+    expect(() => getShared('flaky')).toThrow('temporary failure');
+
+    const recovered = getShared('flaky');
+
+    expect(recovered.value.value).toBe(1);
+
+    const first = getShared('reenter');
+
+    expect(first.value.value).toBe(2);
+
+    first.destroy();
+
+    expect(reentrant).not.toBeNull();
+
+    expect(reentrant).not.toBe(first);
+
+    expect(reentrant!.value.value).toBe(3);
+
+    recovered.destroy();
+
+    reentrant!.destroy();
+
+    host.destroy();
   });
 });
