@@ -1,0 +1,436 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-02T16:54:17.518Z",
+    "date": "2026-12-02",
+    "framework": "react",
+    "frameworkVersion": "19.3.0",
+    "rounds": 3,
+    "coldRunsPerRound": 5,
+    "corpusSha256": "d7a543d9b92ee42a1084a20ad3f9b12b9447df0138c18ca3d0ecbb6b61fdfc31",
+    "fluxdownCommit": "fe12a31eb18b936964de1f641687751d14234ccf",
+    "fluxdownSourceHash": "08346e3182cf0359ff3adcf4eb7e2a40e048f6eba9c8fa6c32ccd701821b2871",
+    "lockfileSha256": "bc0aab4ac73b5cb3ccbd265da22cf96e73cc06f14eb271397ac843533741d3a4",
+    "environment": {
+      "node": "v22.22.2",
+      "jsdom": "29.0.0",
+      "platform": "darwin",
+      "arch": "arm64",
+      "cpu": "Apple M1 Pro"
+    },
+    "scenarios": [
+      {
+        "key": "mediumStream",
+        "chars": 5435,
+        "chunks": 218,
+        "chunkSize": 25
+      },
+      {
+        "key": "longStream",
+        "chars": 16319,
+        "chunks": 408,
+        "chunkSize": 40
+      },
+      {
+        "key": "mathHtmlStream",
+        "chars": 1182,
+        "chunks": 79,
+        "chunkSize": 15
+      }
+    ],
+    "method": "Production React 19 + JSDOM; esbuild browser ESM bundle (react/react-dom externalized, static entry graph); 3 interleaved rounds (forward/reverse adapter order) with warmup; streaming uses flushSync per chunk; coldFull runs 5 full mounts per round."
+  },
+  "libraries": [
+    {
+      "id": "fluxdown",
+      "name": "Fluxdown",
+      "packageName": "fluxdown",
+      "version": "0.14.5",
+      "source": "https://github.com/hexmora/fluxdown",
+      "profile": "React full entry; built-in GFM, math, safe HTML, and streaming syntax repair; smooth/effect disabled.",
+      "isFluxdown": true,
+      "streamingAware": true,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 548861,
+          "gzipBytes": 177708,
+          "brotliBytes": 150892,
+          "lazyBytes": 12129155,
+          "lazyChunks": 383
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 240.61,
+            "meanMs": 1.1,
+            "p50Ms": 0.71,
+            "p95Ms": 4.92,
+            "p99Ms": 6.63
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 494.17,
+            "meanMs": 1.21,
+            "p50Ms": 0.84,
+            "p95Ms": 5.63,
+            "p99Ms": 6.62
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 69.11,
+            "meanMs": 0.87,
+            "p50Ms": 0.46,
+            "p95Ms": 3.01,
+            "p99Ms": 7.76
+          }
+        },
+        "coldFull": {
+          "medianMs": 93.86,
+          "meanMs": 92.22
+        }
+      }
+    },
+    {
+      "id": "fluxdown-lite",
+      "name": "Fluxdown Lite",
+      "packageName": "fluxdown/lite",
+      "version": "0.14.5",
+      "source": "https://github.com/hexmora/fluxdown",
+      "profile": "React lite entry; built-in GFM, math, safe HTML, and streaming syntax repair without code-highlighter/diagram slots.",
+      "isFluxdown": true,
+      "streamingAware": true,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 474146,
+          "gzipBytes": 151612,
+          "brotliBytes": 129073,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 228.47,
+            "meanMs": 1.05,
+            "p50Ms": 0.62,
+            "p95Ms": 5.03,
+            "p99Ms": 6.01
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 462.22,
+            "meanMs": 1.13,
+            "p50Ms": 0.75,
+            "p95Ms": 5.54,
+            "p99Ms": 6.2
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 59.05,
+            "meanMs": 0.75,
+            "p50Ms": 0.4,
+            "p95Ms": 3.26,
+            "p99Ms": 7.7
+          }
+        },
+        "coldFull": {
+          "medianMs": 87.68,
+          "meanMs": 88.55
+        }
+      }
+    },
+    {
+      "id": "fluxdown-raw",
+      "name": "Fluxdown Raw",
+      "packageName": "fluxdown/raw",
+      "version": "0.14.5",
+      "source": "https://github.com/hexmora/fluxdown",
+      "profile": "React raw headless shell with FallbackPlugin and streaming syntax repair, without preset UI slots.",
+      "isFluxdown": true,
+      "streamingAware": true,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 453777,
+          "gzipBytes": 145735,
+          "brotliBytes": 124063,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 207,
+            "meanMs": 0.95,
+            "p50Ms": 0.6,
+            "p95Ms": 5.1,
+            "p99Ms": 5.87
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 464.34,
+            "meanMs": 1.14,
+            "p50Ms": 0.73,
+            "p95Ms": 5.46,
+            "p99Ms": 6.71
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 56.01,
+            "meanMs": 0.71,
+            "p50Ms": 0.38,
+            "p95Ms": 2.67,
+            "p99Ms": 6.19
+          }
+        },
+        "coldFull": {
+          "medianMs": 81.22,
+          "meanMs": 82.89
+        }
+      }
+    },
+    {
+      "id": "streamdown",
+      "name": "Streamdown",
+      "packageName": "streamdown",
+      "version": "2.7.1",
+      "source": "https://github.com/vercel/streamdown",
+      "profile": "Official streaming mode with parseIncompleteMarkdown; completion switches to static mode; animation/controls disabled.",
+      "isFluxdown": false,
+      "streamingAware": true,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 531028,
+          "gzipBytes": 159242,
+          "brotliBytes": 134315,
+          "lazyBytes": 668,
+          "lazyChunks": 2
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 207.62,
+            "meanMs": 0.95,
+            "p50Ms": 0.6,
+            "p95Ms": 2.15,
+            "p99Ms": 5.73
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 553.61,
+            "meanMs": 1.36,
+            "p50Ms": 0.97,
+            "p95Ms": 2.92,
+            "p99Ms": 6.73
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 40.99,
+            "meanMs": 0.52,
+            "p50Ms": 0.32,
+            "p95Ms": 1.46,
+            "p99Ms": 5.39
+          }
+        },
+        "coldFull": {
+          "medianMs": 54.82,
+          "meanMs": 55.55
+        }
+      }
+    },
+    {
+      "id": "xmarkdown",
+      "name": "Ant Design X Markdown",
+      "packageName": "@ant-design/x-markdown",
+      "version": "2.10.0",
+      "source": "https://ant-design-x.antgroup.com/x-markdowns/introduce",
+      "profile": "Official streaming mode with incompleteMarkdown=complete; typewriter and animation disabled.",
+      "isFluxdown": false,
+      "streamingAware": true,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 137659,
+          "gzipBytes": 46750,
+          "brotliBytes": 41239,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 1920.12,
+            "meanMs": 8.81,
+            "p50Ms": 8.54,
+            "p95Ms": 18.09,
+            "p99Ms": 19.48
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 10612.19,
+            "meanMs": 26.01,
+            "p50Ms": 25.88,
+            "p95Ms": 50.48,
+            "p99Ms": 59.08
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 116.3,
+            "meanMs": 1.47,
+            "p50Ms": 1.16,
+            "p95Ms": 6.27,
+            "p99Ms": 6.91
+          }
+        },
+        "coldFull": {
+          "medianMs": 60.38,
+          "meanMs": 58.85
+        }
+      }
+    },
+    {
+      "id": "react-markdown",
+      "name": "react-markdown + GFM",
+      "packageName": "react-markdown",
+      "version": "10.1.0",
+      "source": "https://github.com/remarkjs/react-markdown",
+      "profile": "ReactMarkdown with remark-gfm; full prefix rendered per chunk; no syntax repair.",
+      "isFluxdown": false,
+      "streamingAware": false,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 157033,
+          "gzipBytes": 47751,
+          "brotliBytes": 41790,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 1265.74,
+            "meanMs": 5.81,
+            "p50Ms": 5.44,
+            "p95Ms": 11.97,
+            "p99Ms": 13.09
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 7572.53,
+            "meanMs": 18.56,
+            "p50Ms": 17.39,
+            "p95Ms": 41.68,
+            "p99Ms": 56.73
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 110.33,
+            "meanMs": 1.4,
+            "p50Ms": 0.93,
+            "p95Ms": 6.95,
+            "p99Ms": 7.48
+          }
+        },
+        "coldFull": {
+          "medianMs": 46.88,
+          "meanMs": 46.96
+        }
+      }
+    },
+    {
+      "id": "markdown-to-jsx",
+      "name": "markdown-to-jsx",
+      "packageName": "markdown-to-jsx",
+      "version": "9.11.0",
+      "source": "https://github.com/quantizor/markdown-to-jsx",
+      "profile": "Default Markdown component with GFM; full prefix rendered per chunk; no repair.",
+      "isFluxdown": false,
+      "streamingAware": false,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 72219,
+          "gzipBytes": 28418,
+          "brotliBytes": 25521,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 48.99,
+            "meanMs": 0.22,
+            "p50Ms": 0.17,
+            "p95Ms": 0.4,
+            "p99Ms": 2.03
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 245.52,
+            "meanMs": 0.6,
+            "p50Ms": 0.46,
+            "p95Ms": 1.26,
+            "p99Ms": 5.52
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 4.42,
+            "meanMs": 0.06,
+            "p50Ms": 0.03,
+            "p95Ms": 0.21,
+            "p99Ms": 0.48
+          }
+        },
+        "coldFull": {
+          "medianMs": 7.56,
+          "meanMs": 9.55
+        }
+      }
+    },
+    {
+      "id": "marked-react",
+      "name": "marked-react",
+      "packageName": "marked-react",
+      "version": "4.0.1",
+      "source": "https://github.com/sibiraj-s/marked-react",
+      "profile": "Default Markdown component with gfm enabled; full prefix rendered per chunk.",
+      "isFluxdown": false,
+      "streamingAware": false,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 81592,
+          "gzipBytes": 28014,
+          "brotliBytes": 24006,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 82.76,
+            "meanMs": 0.38,
+            "p50Ms": 0.3,
+            "p95Ms": 0.68,
+            "p99Ms": 3.7
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 457.17,
+            "meanMs": 1.12,
+            "p50Ms": 0.85,
+            "p95Ms": 4.46,
+            "p99Ms": 6.21
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 7.33,
+            "meanMs": 0.09,
+            "p50Ms": 0.08,
+            "p95Ms": 0.23,
+            "p99Ms": 0.42
+          }
+        },
+        "coldFull": {
+          "medianMs": 9.08,
+          "meanMs": 9.2
+        }
+      }
+    }
+  ]
+}

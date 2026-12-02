@@ -1,0 +1,21 @@
+import { PerformanceBenchmark } from '../../../../../components/demo';
+
+# Performance benchmark - Fluxdown React {#performance-benchmark}
+
+## Metrics & methodology
+
+Compares popular React Markdown renderers on a shared corpus in React production mode across **streaming incremental latency**, **cold full-document render time**, and **initial browser bundle size**.
+
+| Workload            | Input profile                                                                        | Focus                                                    |
+| ------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| Long stream         | 12 GFM sections (headings, quotes, tables, task lists, code fences), +40 chars/chunk | Incremental block reuse on long responses                |
+| Medium stream       | 4 GFM sections, +25 chars/chunk                                                      | Typical single-turn streaming throughput and p95 latency |
+| Math & HTML stream  | Inline/block LaTeX and safe inline HTML, +15 chars/chunk                             | Parsing and syntax-repair overhead on rich markup        |
+| Cold full render    | Single mount of the full 12-section document, 5 runs per round                       | Initial mount cost for history lists and static messages |
+| Initial bundle size | `esbuild` minified browser ESM (`react` / `react-dom` external), static entry graph  | Initial JS transfer size and lazy-chunk isolation        |
+
+All runtime measurements execute under `NODE_ENV=production` in JSDOM with typewriter animations disabled and synchronous `flushSync` per chunk across 3 interleaved forward/reverse rounds (reporting the median). For incomplete-syntax visual stability during streaming, see the [Syntax repair benchmark](../../common/syntax-repair/benchmark.mdx).
+
+## Benchmark
+
+<PerformanceBenchmark />

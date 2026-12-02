@@ -1,0 +1,289 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-02T16:57:00.290Z",
+    "date": "2026-12-02",
+    "framework": "solid",
+    "frameworkVersion": "1.9.17",
+    "rounds": 3,
+    "coldRunsPerRound": 5,
+    "corpusSha256": "d7a543d9b92ee42a1084a20ad3f9b12b9447df0138c18ca3d0ecbb6b61fdfc31",
+    "fluxdownCommit": "fe12a31eb18b936964de1f641687751d14234ccf",
+    "fluxdownSourceHash": "e29e5e135e6d4047981c6b410dddfd903c9f821b0d4f8106dda91b4e1bc85e80",
+    "lockfileSha256": "bc0aab4ac73b5cb3ccbd265da22cf96e73cc06f14eb271397ac843533741d3a4",
+    "environment": {
+      "node": "v22.22.2",
+      "jsdom": "29.0.0",
+      "platform": "darwin",
+      "arch": "arm64",
+      "cpu": "Apple M1 Pro"
+    },
+    "scenarios": [
+      {
+        "key": "mediumStream",
+        "chars": 5435,
+        "chunks": 218,
+        "chunkSize": 25
+      },
+      {
+        "key": "longStream",
+        "chars": 16319,
+        "chunks": 408,
+        "chunkSize": 40
+      },
+      {
+        "key": "mathHtmlStream",
+        "chars": 1182,
+        "chunks": 79,
+        "chunkSize": 15
+      }
+    ],
+    "method": "Production SolidJS + JSDOM; esbuild browser ESM bundle (solid-js externalized, static entry graph); 3 interleaved rounds (forward/reverse adapter order) with warmup; streaming updates signals in batch() synchronously per chunk; coldFull runs 5 full mounts per round."
+  },
+  "libraries": [
+    {
+      "id": "fluxdown",
+      "name": "Fluxdown Solid",
+      "packageName": "@fluxdown/solid",
+      "version": "0.2.4",
+      "source": "https://github.com/hexmora/fluxdown",
+      "profile": "SolidJS full entry; built-in GFM, math, safe HTML, and streaming syntax repair; smooth/effect disabled.",
+      "isFluxdown": true,
+      "streamingAware": true,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 575540,
+          "gzipBytes": 186669,
+          "brotliBytes": 158519,
+          "lazyBytes": 12117479,
+          "lazyChunks": 382
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 330.31,
+            "meanMs": 1.52,
+            "p50Ms": 1.06,
+            "p95Ms": 5.7,
+            "p99Ms": 6.91
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 780.02,
+            "meanMs": 1.91,
+            "p50Ms": 1.47,
+            "p95Ms": 5.47,
+            "p99Ms": 6.93
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 65.03,
+            "meanMs": 0.82,
+            "p50Ms": 0.51,
+            "p95Ms": 3.87,
+            "p99Ms": 5.13
+          }
+        },
+        "coldFull": {
+          "medianMs": 170.88,
+          "meanMs": 172.07
+        }
+      }
+    },
+    {
+      "id": "fluxdown-lite",
+      "name": "Fluxdown Solid Lite",
+      "packageName": "@fluxdown/solid/lite",
+      "version": "0.2.4",
+      "source": "https://github.com/hexmora/fluxdown",
+      "profile": "SolidJS lite entry; built-in GFM, math, safe HTML, and streaming syntax repair without code-highlighter/diagram slots.",
+      "isFluxdown": true,
+      "streamingAware": true,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 499951,
+          "gzipBytes": 160605,
+          "brotliBytes": 136792,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 310.67,
+            "meanMs": 1.43,
+            "p50Ms": 0.95,
+            "p95Ms": 4.91,
+            "p99Ms": 6.39
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 692.82,
+            "meanMs": 1.7,
+            "p50Ms": 1.21,
+            "p95Ms": 5.35,
+            "p99Ms": 6.7
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 63.82,
+            "meanMs": 0.81,
+            "p50Ms": 0.47,
+            "p95Ms": 3.27,
+            "p99Ms": 5.15
+          }
+        },
+        "coldFull": {
+          "medianMs": 164.7,
+          "meanMs": 173.1
+        }
+      }
+    },
+    {
+      "id": "markstream-solid",
+      "name": "markstream-solid",
+      "packageName": "markstream-solid",
+      "version": "2.0.33",
+      "source": "https://github.com/Simon-He95/markstream-vue/tree/main/packages/markstream-solid",
+      "profile": "Streaming SolidJS renderer with typewriter/fade/batching disabled and pre code blocks; final toggles on last chunk.",
+      "isFluxdown": false,
+      "streamingAware": true,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 652950,
+          "gzipBytes": 219651,
+          "brotliBytes": 185638,
+          "lazyBytes": 21208,
+          "lazyChunks": 1
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 648.95,
+            "meanMs": 2.98,
+            "p50Ms": 2.43,
+            "p95Ms": 7.5,
+            "p99Ms": 9.8
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 2979.11,
+            "meanMs": 7.3,
+            "p50Ms": 7.18,
+            "p95Ms": 14.74,
+            "p99Ms": 17.45
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 50.53,
+            "meanMs": 0.64,
+            "p50Ms": 0.52,
+            "p95Ms": 1.54,
+            "p99Ms": 4.69
+          }
+        },
+        "coldFull": {
+          "medianMs": 129.29,
+          "meanMs": 130.24
+        }
+      }
+    },
+    {
+      "id": "solid-markdown",
+      "name": "solid-markdown + GFM",
+      "packageName": "solid-markdown",
+      "version": "2.1.1",
+      "source": "https://github.com/andi23rosca/solid-markdown",
+      "profile": "Unified/remark/rehype SolidJS component with reconcile strategy and remark-gfm; full prefix rendered per chunk.",
+      "isFluxdown": false,
+      "streamingAware": false,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 151514,
+          "gzipBytes": 45719,
+          "brotliBytes": 39868,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 1568.73,
+            "meanMs": 7.2,
+            "p50Ms": 7.11,
+            "p95Ms": 13.53,
+            "p99Ms": 14.18
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 8136.98,
+            "meanMs": 19.94,
+            "p50Ms": 19.03,
+            "p95Ms": 39.06,
+            "p99Ms": 43.38
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 114.15,
+            "meanMs": 1.44,
+            "p50Ms": 0.99,
+            "p95Ms": 5.42,
+            "p99Ms": 6.37
+          }
+        },
+        "coldFull": {
+          "medianMs": 96.78,
+          "meanMs": 98.37
+        }
+      }
+    },
+    {
+      "id": "markdown-to-jsx-solid",
+      "name": "markdown-to-jsx (Solid)",
+      "packageName": "markdown-to-jsx/solid",
+      "version": "9.11.0",
+      "source": "https://github.com/quantizor/markdown-to-jsx",
+      "profile": "SolidJS entrypoint of markdown-to-jsx with GFM; full prefix rendered per chunk.",
+      "isFluxdown": false,
+      "streamingAware": false,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 69802,
+          "gzipBytes": 27540,
+          "brotliBytes": 24773,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 394.86,
+            "meanMs": 1.81,
+            "p50Ms": 1.23,
+            "p95Ms": 5.56,
+            "p99Ms": 6.19
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 1990.53,
+            "meanMs": 4.88,
+            "p50Ms": 4.38,
+            "p95Ms": 10.26,
+            "p99Ms": 13.18
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 16.01,
+            "meanMs": 0.2,
+            "p50Ms": 0.07,
+            "p95Ms": 0.36,
+            "p99Ms": 1.57
+          }
+        },
+        "coldFull": {
+          "medianMs": 9.94,
+          "meanMs": 8.79
+        }
+      }
+    }
+  ]
+}

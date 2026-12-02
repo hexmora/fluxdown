@@ -1,0 +1,289 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-02T16:59:16.820Z",
+    "date": "2026-12-02",
+    "framework": "svelte",
+    "frameworkVersion": "5.57.3",
+    "rounds": 3,
+    "coldRunsPerRound": 5,
+    "corpusSha256": "d7a543d9b92ee42a1084a20ad3f9b12b9447df0138c18ca3d0ecbb6b61fdfc31",
+    "fluxdownCommit": "fe12a31eb18b936964de1f641687751d14234ccf",
+    "fluxdownSourceHash": "aa22e3afd277a00861ac56728133285b50a45745427ab46dc3e00ec603dab15c",
+    "lockfileSha256": "bc0aab4ac73b5cb3ccbd265da22cf96e73cc06f14eb271397ac843533741d3a4",
+    "environment": {
+      "node": "v22.22.2",
+      "jsdom": "29.0.0",
+      "platform": "darwin",
+      "arch": "arm64",
+      "cpu": "Apple M1 Pro"
+    },
+    "scenarios": [
+      {
+        "key": "mediumStream",
+        "chars": 5435,
+        "chunks": 218,
+        "chunkSize": 25
+      },
+      {
+        "key": "longStream",
+        "chars": 16319,
+        "chunks": 408,
+        "chunkSize": 40
+      },
+      {
+        "key": "mathHtmlStream",
+        "chars": 1182,
+        "chunks": 79,
+        "chunkSize": 15
+      }
+    ],
+    "method": "Production Svelte 5 (client compiled) + JSDOM; esbuild browser ESM bundle (svelte externalized, static entry graph); 3 interleaved rounds (forward/reverse adapter order) with warmup; streaming updates $state props with flushSync() per chunk; coldFull runs 5 full mounts per round."
+  },
+  "libraries": [
+    {
+      "id": "fluxdown",
+      "name": "Fluxdown Svelte",
+      "packageName": "@fluxdown/svelte",
+      "version": "0.1.4",
+      "source": "https://github.com/hexmora/fluxdown",
+      "profile": "Svelte 5 full entry; built-in GFM, math, safe HTML, and streaming syntax repair; smooth/effect disabled.",
+      "isFluxdown": true,
+      "streamingAware": true,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 578038,
+          "gzipBytes": 186384,
+          "brotliBytes": 156676,
+          "lazyBytes": 12125836,
+          "lazyChunks": 382
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 670.24,
+            "meanMs": 3.07,
+            "p50Ms": 1.81,
+            "p95Ms": 10.26,
+            "p99Ms": 16.97
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 2105.59,
+            "meanMs": 5.16,
+            "p50Ms": 3.1,
+            "p95Ms": 14.37,
+            "p99Ms": 30.61
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 100.58,
+            "meanMs": 1.27,
+            "p50Ms": 0.62,
+            "p95Ms": 6.03,
+            "p99Ms": 7.6
+          }
+        },
+        "coldFull": {
+          "medianMs": 1557.61,
+          "meanMs": 1582.1
+        }
+      }
+    },
+    {
+      "id": "fluxdown-lite",
+      "name": "Fluxdown Svelte Lite",
+      "packageName": "@fluxdown/svelte/lite",
+      "version": "0.1.4",
+      "source": "https://github.com/hexmora/fluxdown",
+      "profile": "Svelte 5 lite entry; built-in GFM, math, safe HTML, and streaming syntax repair without code-highlighter/diagram slots.",
+      "isFluxdown": true,
+      "streamingAware": true,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 500606,
+          "gzipBytes": 160198,
+          "brotliBytes": 136525,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 645.5,
+            "meanMs": 2.96,
+            "p50Ms": 1.73,
+            "p95Ms": 9.91,
+            "p99Ms": 16.47
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 1982.95,
+            "meanMs": 4.86,
+            "p50Ms": 2.66,
+            "p95Ms": 13.11,
+            "p99Ms": 30.11
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 96.07,
+            "meanMs": 1.22,
+            "p50Ms": 0.6,
+            "p95Ms": 5.78,
+            "p99Ms": 7.2
+          }
+        },
+        "coldFull": {
+          "medianMs": 1523.05,
+          "meanMs": 1527.95
+        }
+      }
+    },
+    {
+      "id": "svelte-streamdown",
+      "name": "svelte-streamdown",
+      "packageName": "svelte-streamdown",
+      "version": "5.1.1",
+      "source": "https://github.com/beynar/svelte-streamdown",
+      "profile": "Streaming Svelte 5 renderer with parseIncompleteMarkdown; completion toggles static mode; animation/controls disabled.",
+      "isFluxdown": false,
+      "streamingAware": true,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 198262,
+          "gzipBytes": 62899,
+          "brotliBytes": 54485,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 348.83,
+            "meanMs": 1.6,
+            "p50Ms": 0.55,
+            "p95Ms": 4.43,
+            "p99Ms": 6.57
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 1218.56,
+            "meanMs": 2.99,
+            "p50Ms": 1.19,
+            "p95Ms": 6.13,
+            "p99Ms": 7.97
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 40.74,
+            "meanMs": 0.52,
+            "p50Ms": 0.1,
+            "p95Ms": 1.2,
+            "p99Ms": 15.25
+          }
+        },
+        "coldFull": {
+          "medianMs": 425.56,
+          "meanMs": 426.04
+        }
+      }
+    },
+    {
+      "id": "svelte-markdown",
+      "name": "@humanspeak/svelte-markdown",
+      "packageName": "@humanspeak/svelte-markdown",
+      "version": "2.3.0",
+      "source": "https://github.com/humanspeak/svelte-markdown",
+      "profile": "Svelte 5 marked-based renderer with token caching; full prefix passed via source prop.",
+      "isFluxdown": false,
+      "streamingAware": false,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 218067,
+          "gzipBytes": 73914,
+          "brotliBytes": 62686,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 644.45,
+            "meanMs": 2.96,
+            "p50Ms": 2.55,
+            "p95Ms": 7.28,
+            "p99Ms": 8.41
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 3489.31,
+            "meanMs": 8.55,
+            "p50Ms": 8.18,
+            "p95Ms": 17.85,
+            "p99Ms": 23.12
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 48.53,
+            "meanMs": 0.61,
+            "p50Ms": 0.41,
+            "p95Ms": 1.41,
+            "p99Ms": 5.73
+          }
+        },
+        "coldFull": {
+          "medianMs": 282.95,
+          "meanMs": 285
+        }
+      }
+    },
+    {
+      "id": "svelte-exmarkdown",
+      "name": "svelte-exmarkdown + GFM",
+      "packageName": "svelte-exmarkdown",
+      "version": "5.0.2",
+      "source": "https://github.com/ssssota/svelte-exmarkdown",
+      "profile": "Unified/remark/rehype Svelte 5 component with gfmPlugin; full prefix rendered per chunk.",
+      "isFluxdown": false,
+      "streamingAware": false,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 171847,
+          "gzipBytes": 52736,
+          "brotliBytes": 44982,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 1669.51,
+            "meanMs": 7.66,
+            "p50Ms": 8.06,
+            "p95Ms": 14.99,
+            "p99Ms": 16.24
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 9496.28,
+            "meanMs": 23.28,
+            "p50Ms": 21.89,
+            "p95Ms": 45.88,
+            "p99Ms": 48.79
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 113.5,
+            "meanMs": 1.44,
+            "p50Ms": 1.08,
+            "p95Ms": 5.7,
+            "p99Ms": 6.73
+          }
+        },
+        "coldFull": {
+          "medianMs": 242.92,
+          "meanMs": 242.7
+        }
+      }
+    }
+  ]
+}

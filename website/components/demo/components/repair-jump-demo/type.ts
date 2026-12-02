@@ -1,4 +1,5 @@
-import type { JumpEvent, RepairCase } from '../../../../benchmark/repair/semantic.mjs';
+import type { JumpEvent, RepairCase } from '@fluxdown/benchmark/repair/semantic';
+
 import type { Locale } from '../../../type';
 
 export type JumpScenario = {

@@ -1,0 +1,289 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-02T17:01:21.867Z",
+    "date": "2026-12-02",
+    "framework": "angular",
+    "frameworkVersion": "22.2.3",
+    "rounds": 3,
+    "coldRunsPerRound": 5,
+    "corpusSha256": "d7a543d9b92ee42a1084a20ad3f9b12b9447df0138c18ca3d0ecbb6b61fdfc31",
+    "fluxdownCommit": "fe12a31eb18b936964de1f641687751d14234ccf",
+    "fluxdownSourceHash": "4daa753702f164ebd7c7b035b8b7d1ca7d7f63772055ddc3c43038044c2a58dd",
+    "lockfileSha256": "bc0aab4ac73b5cb3ccbd265da22cf96e73cc06f14eb271397ac843533741d3a4",
+    "environment": {
+      "node": "v22.22.2",
+      "jsdom": "29.0.0",
+      "platform": "darwin",
+      "arch": "arm64",
+      "cpu": "Apple M1 Pro"
+    },
+    "scenarios": [
+      {
+        "key": "mediumStream",
+        "chars": 5435,
+        "chunks": 218,
+        "chunkSize": 25
+      },
+      {
+        "key": "longStream",
+        "chars": 16319,
+        "chunks": 408,
+        "chunkSize": 40
+      },
+      {
+        "key": "mathHtmlStream",
+        "chars": 1182,
+        "chunks": 79,
+        "chunkSize": 15
+      }
+    ],
+    "method": "Production Angular 22 (zoneless, APF-linked, enableProdMode) + JSDOM; esbuild browser ESM bundle (@angular/*/rxjs/tslib externalized, static entry graph); 3 interleaved rounds (forward/reverse adapter order) with warmup; streaming updates inputs and runs appRef.tick() (plus microtask settle for async parsers); coldFull runs 5 full mounts per round."
+  },
+  "libraries": [
+    {
+      "id": "fluxdown",
+      "name": "Fluxdown Angular",
+      "packageName": "@fluxdown/angular",
+      "version": "0.2.4",
+      "source": "https://github.com/hexmora/fluxdown",
+      "profile": "Angular full standalone entry; built-in GFM, math, safe HTML, and streaming syntax repair; smooth/effect disabled.",
+      "isFluxdown": true,
+      "streamingAware": true,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 3520261,
+          "gzipBytes": 2081667,
+          "brotliBytes": 973549,
+          "lazyBytes": 12125772,
+          "lazyChunks": 381
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 259.35,
+            "meanMs": 1.19,
+            "p50Ms": 0.79,
+            "p95Ms": 4.23,
+            "p99Ms": 5.14
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 640.51,
+            "meanMs": 1.57,
+            "p50Ms": 1.06,
+            "p95Ms": 4.74,
+            "p99Ms": 6.57
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 71.75,
+            "meanMs": 0.91,
+            "p50Ms": 0.51,
+            "p95Ms": 3.2,
+            "p99Ms": 5.66
+          }
+        },
+        "coldFull": {
+          "medianMs": 141.12,
+          "meanMs": 152.67
+        }
+      }
+    },
+    {
+      "id": "fluxdown-lite",
+      "name": "Fluxdown Angular Lite",
+      "packageName": "@fluxdown/angular/lite",
+      "version": "0.2.4",
+      "source": "https://github.com/hexmora/fluxdown",
+      "profile": "Angular lite standalone entry; built-in GFM, math, safe HTML, and streaming syntax repair without code-highlighter/diagram slots.",
+      "isFluxdown": true,
+      "streamingAware": true,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 518205,
+          "gzipBytes": 161811,
+          "brotliBytes": 137820,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 250.23,
+            "meanMs": 1.15,
+            "p50Ms": 0.77,
+            "p95Ms": 4.05,
+            "p99Ms": 5.71
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 661.27,
+            "meanMs": 1.62,
+            "p50Ms": 1.04,
+            "p95Ms": 5.16,
+            "p99Ms": 7.58
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 58.46,
+            "meanMs": 0.74,
+            "p50Ms": 0.37,
+            "p95Ms": 2.78,
+            "p99Ms": 5.38
+          }
+        },
+        "coldFull": {
+          "medianMs": 133.89,
+          "meanMs": 149.89
+        }
+      }
+    },
+    {
+      "id": "markstream-angular",
+      "name": "markstream-angular",
+      "packageName": "markstream-angular",
+      "version": "2.0.33",
+      "source": "https://github.com/Simon-He95/markstream-vue/tree/main/packages/markstream-angular",
+      "profile": "Streaming Angular standalone renderer with typewriter/fade/batching disabled and pre code blocks; final toggles on last chunk.",
+      "isFluxdown": false,
+      "streamingAware": true,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 728543,
+          "gzipBytes": 215361,
+          "brotliBytes": 178995,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 651.84,
+            "meanMs": 2.99,
+            "p50Ms": 2.71,
+            "p95Ms": 6.92,
+            "p99Ms": 8.86
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 2930.68,
+            "meanMs": 7.18,
+            "p50Ms": 6.38,
+            "p95Ms": 15.05,
+            "p99Ms": 21.64
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 81.21,
+            "meanMs": 1.03,
+            "p50Ms": 0.59,
+            "p95Ms": 3.48,
+            "p99Ms": 8.95
+          }
+        },
+        "coldFull": {
+          "medianMs": 392.56,
+          "meanMs": 451.26
+        }
+      }
+    },
+    {
+      "id": "comark-angular",
+      "name": "@comark/angular",
+      "packageName": "@comark/angular",
+      "version": "0.9.2",
+      "source": "https://github.com/comarkdown/comark",
+      "profile": "Streaming Angular standalone Markdown renderer with Comark parser; streaming toggles off on final chunk.",
+      "isFluxdown": false,
+      "streamingAware": true,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 224357,
+          "gzipBytes": 75358,
+          "brotliBytes": 64499,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 517.81,
+            "meanMs": 2.38,
+            "p50Ms": 2.09,
+            "p95Ms": 6.2,
+            "p99Ms": 7.12
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 2836.2,
+            "meanMs": 6.95,
+            "p50Ms": 6.54,
+            "p95Ms": 13.49,
+            "p99Ms": 20.49
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 26.35,
+            "meanMs": 0.33,
+            "p50Ms": 0.19,
+            "p95Ms": 0.94,
+            "p99Ms": 4.25
+          }
+        },
+        "coldFull": {
+          "medianMs": 15.58,
+          "meanMs": 14.69
+        }
+      }
+    },
+    {
+      "id": "ngx-markdown",
+      "name": "ngx-markdown",
+      "packageName": "ngx-markdown",
+      "version": "22.1.1",
+      "source": "https://github.com/jfcere/ngx-markdown",
+      "profile": "Angular marked wrapper with provideMarkdown() and default Angular DomSanitizer; full prefix rendered per chunk.",
+      "isFluxdown": false,
+      "streamingAware": false,
+      "metrics": {
+        "bundle": {
+          "rawBytes": 64969,
+          "gzipBytes": 19657,
+          "brotliBytes": 17758,
+          "lazyBytes": 0,
+          "lazyChunks": 0
+        },
+        "streaming": {
+          "mediumStream": {
+            "chunks": 218,
+            "totalMs": 3474.6,
+            "meanMs": 15.94,
+            "p50Ms": 16.1,
+            "p95Ms": 29.39,
+            "p99Ms": 32.82
+          },
+          "longStream": {
+            "chunks": 408,
+            "totalMs": 19176.7,
+            "meanMs": 47,
+            "p50Ms": 43.1,
+            "p95Ms": 92.54,
+            "p99Ms": 119.03
+          },
+          "mathHtmlStream": {
+            "chunks": 79,
+            "totalMs": 164.06,
+            "meanMs": 2.08,
+            "p50Ms": 1.76,
+            "p95Ms": 6.21,
+            "p99Ms": 6.87
+          }
+        },
+        "coldFull": {
+          "medianMs": 84.54,
+          "meanMs": 86.06
+        }
+      }
+    }
+  ]
+}

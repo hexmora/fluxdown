@@ -4,6 +4,7 @@ layer: application
 dependsOn:
   - angular
   - angular-plugins
+  - benchmarks
   - core
   - core-plugins
   - react-lynx
@@ -26,13 +27,15 @@ fileGroups:
   sources:
     - docs/**/*
     - components/**/*
-    - benchmark/**/*
-    - scripts/benchmark-repair/**/*
     - theme/**/*
     - seo/**/*
     - react-lynx/**/*
     - vue-lynx/**/*
     - uni-app/**/*
+    - /benchmarks/index.ts
+    - /benchmarks/type.ts
+    - /benchmarks/snapshots/**/*.json
+    - /benchmarks/repair/**/*
     - /scripts/prepare-angular.ts
     - /scripts/build/lynx-workspace.ts
     - /scripts/build/vue-lynx-compiler.ts

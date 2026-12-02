@@ -1,16 +1,16 @@
 import type { RefObject, UIEvent } from 'react';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-
-import type { JumpStream, RestartOptions } from './type';
-
 import {
   delivered,
   inputOffsets,
   scoreTrajectory,
   semanticSnapshot,
   type TrajectoryFrame,
-} from '../../../../benchmark/repair/semantic.mjs';
+} from '@fluxdown/benchmark/repair/semantic';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import type { JumpStream, RestartOptions } from './type';
+
 import { EMPTY_REPORT } from './consts';
 import { SCENARIOS } from './scenarios';
 
