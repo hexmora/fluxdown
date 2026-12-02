@@ -59,7 +59,7 @@ test('does not change unclosed formulas when ending repair is disabled', () => {
 });
 
 test.each(['inlineMath', 'math'] as const)(
-  'uses KaTeX by default to retain the last valid %s prefix',
+  'uses lightweight validation by default to retain the last valid %s prefix',
   (type) => {
     const plugin = new TexRepairPlugin();
     const node: InlineMath | Math = {
@@ -81,6 +81,14 @@ test.each([
   String.raw`\left(\sum_{i=1}^{n}x_i\right)`,
   String.raw`\begin{pmatrix}a&b\\c&d\end{pmatrix}`,
   String.raw`\newcommand{\value}[1]{#1^2}\value{x}`,
+  String.raw`\sqrt[3]{x^3 + y^3} \xrightarrow[\text{below}]{\text{above}} z`,
+  String.raw`\begin{array}{|l|c|r|} a & b & c \\ \hline 1 & 2 & 3 \end{array}`,
+  String.raw`\left\{ x \in \mathbb{R} \middle| x^2 < 2 \right\}`,
+  String.raw`\textcolor{red}{\boxed{E = mc^2}} + \color{blue} a`,
+  String.raw`\operatorname*{arg\,max}_{\theta \in \Theta} \mathbb{E}[R(\theta)]`,
+  String.raw`\text{for $x > 0$ and \(y < 1\)} + x`,
+  String.raw`a \\[4pt] b \hspace{2em} c`,
+  String.raw`\def\sq#1{#1^2}\sq{a} + \sq{b}`,
 ])('keeps every default-repaired streaming prefix renderable: %s', (source) => {
   const plugin = new TexRepairPlugin();
 
@@ -94,7 +102,43 @@ test.each([
     processRepairByPlugins({ node, plugins: [plugin], ending: true });
 
     expect(source.startsWith(node.value)).toBe(true);
-    expect(() => renderToString(node.value, { throwOnError: true, strict: true })).not.toThrow();
+    expect(() =>
+      renderToString(node.value, { throwOnError: true, strict: true, trust: false }),
+    ).not.toThrow();
+
+    if (end === source.length) {
+      expect(node.value).toBe(source);
+    }
+  }
+
+  plugin.destroy();
+});
+
+test.each([
+  String.raw`\begin{align*} a &= b + c \\ d &= e + f \end{align*}`,
+  String.raw`\begin{alignedat}{2} x &= 1 &\quad y &= 2 \end{alignedat}`,
+  String.raw`\begin{pmatrix*}[r] -1 & 2 \\ 3 & -4 \end{pmatrix*}`,
+])('keeps every default-repaired display streaming prefix renderable: %s', (source) => {
+  const plugin = new TexRepairPlugin();
+
+  for (let end = 1; end <= source.length; end += 1) {
+    const node: Math = {
+      type: 'math',
+      value: source.slice(0, end),
+      data: { repairEnding: true },
+    };
+
+    processRepairByPlugins({ node, plugins: [plugin], ending: true });
+
+    expect(source.startsWith(node.value)).toBe(true);
+    expect(() =>
+      renderToString(node.value, {
+        displayMode: true,
+        throwOnError: true,
+        strict: true,
+        trust: false,
+      }),
+    ).not.toThrow();
 
     if (end === source.length) {
       expect(node.value).toBe(source);

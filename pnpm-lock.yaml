@@ -1083,9 +1083,6 @@ importers:
       hast-util-sanitize:
         specifier: 'catalog:'
         version: 5.0.2
-      katex:
-        specifier: 'catalog:'
-        version: 0.17.0
       lodash-es:
         specifier: 'catalog:'
         version: 4.18.1
@@ -1180,6 +1177,9 @@ importers:
       expect-type:
         specifier: 'catalog:'
         version: 1.4.0
+      katex:
+        specifier: 'catalog:'
+        version: 0.17.0
       oxlint:
         specifier: 'catalog:'
         version: 1.69.0

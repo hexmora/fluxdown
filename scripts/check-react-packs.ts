@@ -52,71 +52,59 @@ export async function checkReactPacks(consumer: string, native = false): Promise
   const entries: PackEntry[] = [
     {
       specifier: '@fluxdown/core-plugins/plugins/repair/tex',
-      allowed: ['katex'],
-      requiredInitialEngines: ['katex'],
+      allowed: [],
       headless: true,
     },
     { specifier: '@fluxdown/react-hooks', allowed: [], headless: true },
     {
       specifier: '@fluxdown/react-base',
-      allowed: ['katex'],
-      requiredInitialEngines: ['katex'],
+      allowed: [],
       headless: true,
     },
     {
       specifier: '@fluxdown/react-base-plugins/base',
-      requiredInitialCjsEngines: ['katex'],
       allowed: [],
       headless: true,
     },
     {
       specifier: '@fluxdown/react-base-plugins/plugins/blockquote',
-      requiredInitialCjsEngines: ['katex'],
       allowed: [],
       headless: true,
     },
     {
       specifier: '@fluxdown/react-base-plugins/plugins/effect-scale',
-      requiredInitialCjsEngines: ['katex'],
       allowed: [],
       headless: true,
     },
     {
       specifier: '@fluxdown/react-base-plugins/plugins/fallback',
-      requiredInitialCjsEngines: ['katex'],
       allowed: [],
       headless: true,
     },
-    { specifier: 'fluxdown/raw', allowed: ['katex'], requiredInitialEngines: ['katex'] },
-    { specifier: 'fluxdown/lite', allowed: ['katex'], requiredInitialEngines: ['katex'] },
+    { specifier: 'fluxdown/raw', allowed: [] },
+    { specifier: 'fluxdown/lite', allowed: [] },
     {
       specifier: '@fluxdown/react-plugins/base',
-      requiredInitialCjsEngines: ['katex'],
       allowed: [],
     },
     {
       specifier: '@fluxdown/react-plugins/lite',
-      requiredInitialCjsEngines: ['katex'],
       allowed: [],
     },
     {
       specifier: '@fluxdown/react-plugins/plugins/tex',
-      requiredInitialCjsEngines: ['katex'],
       allowed: [],
     },
     {
       specifier: 'fluxdown/full',
       allowed: ['shiki', '@shikijs', 'katex', '@mathjax', 'pele', ...syntaxExtensions],
-      requiredInitialEngines: ['katex'],
     },
     {
       specifier: '@fluxdown/react-plugins/full',
-      requiredInitialCjsEngines: ['katex'],
       allowed: ['shiki', '@shikijs', 'katex', '@mathjax', 'pele', ...syntaxExtensions],
     },
     {
       specifier: '@fluxdown/react-plugins/plugins/blockquote',
-      requiredInitialCjsEngines: ['katex'],
       allowed: [],
     },
     { specifier: '@fluxdown/react-base-plugins/plugins/emoji', allowed: ['remark-gemoji'] },
@@ -129,22 +117,18 @@ export async function checkReactPacks(consumer: string, native = false): Promise
     },
     {
       specifier: '@fluxdown/react-plugins/plugins/code-pele',
-      requiredInitialCjsEngines: ['katex'],
       allowed: ['pele'],
     },
     {
       specifier: '@fluxdown/react-plugins/plugins/code-prism',
-      requiredInitialCjsEngines: ['katex'],
       allowed: ['prismjs'],
     },
     {
       specifier: '@fluxdown/react-plugins/plugins/tex-katex',
-      requiredInitialCjsEngines: ['katex'],
       allowed: ['katex'],
     },
     {
       specifier: '@fluxdown/react-plugins/plugins/tex-mathjax-katex',
-      requiredInitialCjsEngines: ['katex'],
       allowed: ['katex', '@mathjax'],
     },
   ];
@@ -153,47 +137,38 @@ export async function checkReactPacks(consumer: string, native = false): Promise
     entries.push(
       {
         specifier: '@fluxdown/react-native/raw',
-        allowed: ['katex'],
-        requiredInitialEngines: ['katex'],
+        allowed: [],
       },
       {
         specifier: '@fluxdown/react-native/lite',
-        allowed: ['katex', 'react-native-svg'],
-        requiredInitialEngines: ['katex'],
+        allowed: ['react-native-svg'],
       },
       {
         specifier: '@fluxdown/react-native/full',
-        allowed: ['katex', ...nativeEngines, ...syntaxExtensions, 'react-native-svg'],
-        requiredInitialEngines: ['katex'],
+        allowed: [...nativeEngines, ...syntaxExtensions, 'react-native-svg'],
       },
       {
         specifier: '@fluxdown/react-native-plugins/plugins/paragraph',
-        requiredInitialCjsEngines: ['katex'],
         allowed: [],
       },
       {
         specifier: '@fluxdown/react-native-plugins/plugins/tex-svg',
-        requiredInitialCjsEngines: ['katex'],
         allowed: ['mathjax-full', 'react-native-svg'],
       },
       {
         specifier: '@fluxdown/react-native-plugins/plugins/effect-chunk',
-        requiredInitialCjsEngines: ['katex'],
         allowed: [],
       },
       {
         specifier: '@fluxdown/react-native-plugins/plugins/effect-scale',
-        requiredInitialCjsEngines: ['katex'],
         allowed: ['react-native-svg'],
       },
       {
         specifier: '@fluxdown/react-native-plugins/plugins/effect-shad',
-        requiredInitialCjsEngines: ['katex'],
         allowed: ['react-native-svg'],
       },
       {
         specifier: '@fluxdown/react-native-plugins/plugins/effect-suffix',
-        requiredInitialCjsEngines: ['katex'],
         allowed: [],
       },
     );
@@ -307,9 +282,8 @@ export async function checkReactPacks(consumer: string, native = false): Promise
         );
 
         /*
-         * Core presets synchronously validate TeX with KaTeX. CommonJS utility
-         * imports retain the core barrel and its presets; ESM can remove them.
-         * Other rendering engines must remain lazy in both formats.
+         * Core presets validate TeX without bundling KaTeX.
+         * All rendering engines must remain lazy in both formats.
          */
         assert.deepEqual(
           initialEngines,
