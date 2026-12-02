@@ -328,3 +328,100 @@ test('handles rawtext, rcdata, implicit closing, comments, template, and incompl
     },
   ]);
 });
+
+test('omits whitespace-only text children inside table structural containers', () => {
+  const tableTree = unified()
+    .use(new RawParserRehypePlugin().plugin)
+    .runSync({
+      type: 'root',
+      children: [
+        {
+          type: 'element',
+          tagName: 'table',
+          properties: {},
+          children: [
+            { type: 'text', value: '\n' },
+            {
+              type: 'element',
+              tagName: 'tbody',
+              properties: {},
+              children: [
+                { type: 'text', value: '\n' },
+                {
+                  type: 'element',
+                  tagName: 'tr',
+                  properties: {},
+                  children: [
+                    { type: 'text', value: '\n' },
+                    {
+                      type: 'element',
+                      tagName: 'td',
+                      properties: {},
+                      children: [{ type: 'text', value: 'A' }],
+                    },
+                    { type: 'text', value: '\n' },
+                  ],
+                },
+                { type: 'text', value: '\n' },
+              ],
+            },
+            { type: 'text', value: '\n' },
+          ],
+        },
+      ],
+    } as Root) as Root;
+
+  const table = findElement(tableTree, 'table');
+  const tbody = findElement(tableTree, 'tbody');
+  const row = findElement(tableTree, 'tr');
+
+  expect(table?.children.map((child) => child.type)).toEqual(['element']);
+  expect(tbody?.children.map((child) => child.type)).toEqual(['element']);
+  expect(row?.children.map((child) => child.type)).toEqual(['element']);
+
+  const rawTableTree = unified()
+    .use(new RawParserRehypePlugin().plugin)
+    .runSync({
+      type: 'root',
+      children: [
+        { type: 'raw', value: '<table>\n<tbody>\n<tr>\n<td>1</td>\n</tr>\n</tbody>\n</table>' },
+      ],
+    } as Root) as Root;
+
+  expect(findElement(rawTableTree, 'table')?.children.map((child) => child.type)).toEqual([
+    'element',
+  ]);
+  expect(findElement(rawTableTree, 'tbody')?.children.map((child) => child.type)).toEqual([
+    'element',
+  ]);
+  expect(findElement(rawTableTree, 'tr')?.children.map((child) => child.type)).toEqual(['element']);
+});
+
+test('coalesces adjacent plain text siblings without merging metadata-bearing text nodes', () => {
+  const tree = unified()
+    .use(new RawParserRehypePlugin().plugin)
+    .runSync({
+      type: 'root',
+      children: [
+        {
+          type: 'element',
+          tagName: 'p',
+          properties: {},
+          children: [
+            { type: 'text', value: 'First line.' },
+            { type: 'element', tagName: 'br', properties: {}, children: [] },
+            { type: 'text', value: '\n' },
+            { type: 'text', value: 'Next line.' },
+            { type: 'text', value: 'tail', data: { repairEnding: true } },
+          ],
+        },
+      ],
+    } as Root) as Root;
+
+  expect(findElement(tree, 'p')?.children).toEqual([
+    { type: 'text', value: 'First line.' },
+    { type: 'element', tagName: 'br', properties: {}, children: [] },
+    { type: 'text', value: '\nNext line.' },
+    { type: 'text', value: 'tail', data: { repairEnding: true } },
+  ]);
+});
