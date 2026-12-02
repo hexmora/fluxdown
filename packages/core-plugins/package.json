@@ -104,7 +104,6 @@
     "micromark-extension-gfm-strikethrough": "catalog:",
     "micromark-extension-gfm-table": "catalog:",
     "micromark-extension-gfm-task-list-item": "catalog:",
-    "micromark-extension-math": "catalog:",
     "micromark-util-character": "catalog:",
     "micromark-util-decode-string": "catalog:",
     "micromark-util-types": "catalog:",
