@@ -24,6 +24,8 @@ export interface CompilerConfig {
   indentedCode: boolean;
 
   setextHeading: boolean;
+
+  chunk: boolean;
 }
 
 export interface RemarkCompilerConfig extends CompilerConfig {

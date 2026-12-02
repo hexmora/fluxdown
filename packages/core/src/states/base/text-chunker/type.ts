@@ -8,6 +8,8 @@ export interface IBlockSection {
 }
 
 export type TextChunkerConfig = {
+  chunk: boolean;
+
   indentedCode: boolean;
 
   setextHeading: boolean;

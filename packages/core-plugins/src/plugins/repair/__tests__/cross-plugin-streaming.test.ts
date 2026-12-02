@@ -336,6 +336,7 @@ describe('per-pass open-cell boundary lifetime', () => {
         tex: false,
         indentedCode: true,
         setextHeading: true,
+        chunk: true,
       },
       remarks: [],
       repairs: [],

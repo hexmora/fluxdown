@@ -444,4 +444,34 @@ describe('Fluxdown', () => {
       expect(destroyCalls).toBe(1);
     });
   });
+
+  test('compiles markdown as a single block when build.chunk is false', async () => {
+    const ref = createRef<FluxdownRef>();
+
+    const markdown = '# Heading\n\nFirst paragraph.\n\nSecond paragraph.';
+
+    const { container, rerender } = render(
+      <Fluxdown ref={ref} build={{ chunk: false }} text={markdown} />,
+    );
+
+    expect(ref.current?.value.value).toHaveLength(1);
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Heading');
+
+    expect(
+      Array.from(container.querySelectorAll('p')).map((element) => element.textContent),
+    ).toEqual(['First paragraph.', 'Second paragraph.']);
+
+    rerender(<Fluxdown ref={ref} build={{ chunk: true }} text={markdown} />);
+
+    await waitFor(() => {
+      expect(ref.current?.value.value).toHaveLength(3);
+    });
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Heading');
+
+    expect(
+      Array.from(container.querySelectorAll('p')).map((element) => element.textContent),
+    ).toEqual(['First paragraph.', 'Second paragraph.']);
+  });
 });

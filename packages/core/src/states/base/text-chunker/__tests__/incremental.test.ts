@@ -4,7 +4,12 @@ import { MutableState, render, S } from 'stative';
 import { TextChunker, type TextChunkerConfig } from '../index';
 import { LexerChunker } from '../utils/chunker';
 
-const CONFIG: TextChunkerConfig = { indentedCode: true, setextHeading: true, tex: true };
+const CONFIG: TextChunkerConfig = {
+  chunk: true,
+  indentedCode: true,
+  setextHeading: true,
+  tex: true,
+};
 
 const DOCUMENTS = [
   '# Heading\n\nParagraph **with emphasis**.\n\n- first\n- second\n\nNext paragraph.\n',
@@ -40,7 +45,7 @@ describe('incremental Markdown chunking', () => {
   test.each([false, true])('follows all syntax policies with tex=%s', (tex) => {
     for (const indentedCode of [false, true]) {
       for (const setextHeading of [false, true]) {
-        const config = { indentedCode, setextHeading, tex };
+        const config = { chunk: true, indentedCode, setextHeading, tex };
 
         const chunker = new LexerChunker();
 

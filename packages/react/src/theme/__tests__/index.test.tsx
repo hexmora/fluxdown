@@ -93,6 +93,41 @@ describe('themes', () => {
     expect(result.current).toMatchObject({ [token('colors-bg')]: '#212121' });
   });
 
+  test('applies partial theme overrides onto preset styles while preserving undefined fields', () => {
+    const overrides: PartialThemeConfig = {
+      tokens: {
+        colors: { accent: '#c4b5fd', border: undefined },
+        heading: { h1: { fontSize: '2.5rem' } },
+      },
+    };
+
+    const lightView = renderHook(({ theme }: { theme: Theme }) => useThemeStyles(theme), {
+      initialProps: { theme: overrides as Theme },
+    });
+
+    const initialLight = lightView.result.current;
+
+    expect(initialLight).toMatchObject({
+      [token('colors-bg')]: '#ffffff',
+      [token('colors-accent')]: '#c4b5fd',
+      [token('colors-border')]: PRESET_THEME_MAP.light.tokens.colors.border,
+      [token('heading-h1-font-size')]: '2.5rem',
+    });
+
+    lightView.rerender({ theme: overrides });
+
+    expect(lightView.result.current).toBe(initialLight);
+
+    const darkView = renderHook(() => useThemeStyles(['dark', overrides]));
+
+    expect(darkView.result.current).toMatchObject({
+      [token('colors-bg')]: '#212121',
+      [token('colors-accent')]: '#c4b5fd',
+      [token('colors-border')]: PRESET_THEME_MAP.dark.tokens.colors.border,
+      [token('heading-h1-font-size')]: '2.5rem',
+    });
+  });
+
   test('updates tokens without remounting blocks or rebuilding the core', () => {
     const ref = createRef<FluxdownRef>();
     const view = render(<Fluxdown ref={ref} text="# Heading" />);

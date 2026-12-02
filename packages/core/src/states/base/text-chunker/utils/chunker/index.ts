@@ -18,7 +18,12 @@ import {
   type TokenBoundary,
 } from './utils';
 
-const DEFAULT_CONFIG: TextChunkerConfig = { indentedCode: true, setextHeading: true, tex: true };
+const DEFAULT_CONFIG: TextChunkerConfig = {
+  chunk: true,
+  indentedCode: true,
+  setextHeading: true,
+  tex: true,
+};
 
 const HTML_TAG_PATTERN =
   /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<\?[\s\S]*?(?:\?>|$)|<![^>]*(?:>|$)|<\/?([A-Za-z][\w:-]*)\b(?:[^<>"']|"[^"]*"|'[^']*')*>/g;

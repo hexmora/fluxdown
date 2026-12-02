@@ -7,4 +7,5 @@ export const DEFAULT_CONFIG: BlockCompilerConfig = {
   tex: false,
   indentedCode: false,
   setextHeading: false,
+  chunk: true,
 };
