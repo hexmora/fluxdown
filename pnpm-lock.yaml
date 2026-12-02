@@ -432,6 +432,9 @@ catalogs:
     prismjs:
       specifier: ^1.30.0
       version: 1.30.0
+    property-information:
+      specifier: ^7.2.0
+      version: 7.2.0
     react:
       specifier: ^19.3.0
       version: 19.3.0
@@ -459,9 +462,6 @@ catalogs:
     react-use:
       specifier: ^17.6.1
       version: 17.6.1
-    rehype-raw:
-      specifier: ^7.0.0
-      version: 7.0.0
     rehype-sanitize:
       specifier: ^6.0.0
       version: 6.0.0
@@ -1140,9 +1140,9 @@ importers:
       micromark-util-types:
         specifier: 'catalog:'
         version: 2.0.3
-      rehype-raw:
+      property-information:
         specifier: 'catalog:'
-        version: 7.0.0
+        version: 7.2.0
       rehype-sanitize:
         specifier: 'catalog:'
         version: 6.0.0
