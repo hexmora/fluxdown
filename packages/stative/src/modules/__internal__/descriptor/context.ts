@@ -2,7 +2,7 @@ import { UnsubscriptionError } from 'rxjs';
 
 import type { DestroyableLike } from '../state';
 
-import { isFunction } from '../utils';
+import { has, isFunction } from '../utils';
 
 type Cleanup = () => void;
 
@@ -16,7 +16,7 @@ export type DescriptorScope = {
   resources: Cleanups;
 };
 
-type ClosureContext = {
+export type ClosureContext = {
   scope: DescriptorScope | null;
   owners: number;
   activeOwners: number;
@@ -24,28 +24,34 @@ type ClosureContext = {
 };
 
 type DescriptorClosureLike = DestroyableLike & {
-  readonly __closureContext?: ClosureContext;
+  __closureContext?: ClosureContext | null;
 };
+
+const createClosureContext = (): ClosureContext => ({
+  scope: null,
+  owners: 0,
+  activeOwners: 0,
+  originalDestroy: null,
+});
 
 // oxlint-disable-next-line typescript/no-extraneous-class
 export class DescriptorContext {
   private static constructionScope: DescriptorScope | null = null;
 
   static get(closure: DescriptorClosureLike): ClosureContext {
-    const existing = Object.hasOwn(closure, '__closureContext')
-      ? closure.__closureContext
-      : undefined;
+    if (has(closure, '__closureContext')) {
+      if (closure.__closureContext) {
+        return closure.__closureContext;
+      }
 
-    if (existing) {
-      return existing;
+      const context = createClosureContext();
+
+      closure.__closureContext = context;
+
+      return context;
     }
 
-    const context: ClosureContext = {
-      scope: null,
-      owners: 0,
-      activeOwners: 0,
-      originalDestroy: null,
-    };
+    const context = createClosureContext();
 
     Object.defineProperty(closure, '__closureContext', { value: context });
 
@@ -243,11 +249,7 @@ const detachDescriptorScope = (scope: DescriptorScope) => {
   }
 };
 
-export const destroyDescriptorScope = (
-  scope: DescriptorScope,
-  destroy?: () => void,
-  receiver?: DestroyableLike,
-) => {
+export const destroyDescriptorScope = (scope: DescriptorScope, destroy?: () => void) => {
   if (scope.destroyed) {
     return;
   }
@@ -277,7 +279,7 @@ export const destroyDescriptorScope = (
   }
 
   try {
-    destroy?.call(receiver);
+    destroy?.();
   } catch (error) {
     errors = appendCleanupError(errors, error);
   }
@@ -296,12 +298,6 @@ export const destroyDescriptorScope = (
     throw new UnsubscriptionError(errors);
   }
 };
-
-function destroyReadableClosure(this: DestroyableLike) {
-  const context = DescriptorContext.get(this);
-
-  destroyDescriptorScope(context.scope!, context.originalDestroy!, this);
-}
 
 export const bindRootDescriptorScope = <T extends DestroyableLike>(
   scope: DescriptorScope,
@@ -336,9 +332,13 @@ export const bindRootDescriptorScope = <T extends DestroyableLike>(
       }
     }
   } else {
-    context.originalDestroy = closure.destroy;
+    const originalDestroy = closure.destroy.bind(closure);
 
-    closure.destroy = destroyReadableClosure.bind(closure);
+    context.originalDestroy = originalDestroy;
+
+    closure.destroy = () => {
+      destroyDescriptorScope(context.scope!, originalDestroy);
+    };
   }
 
   context.scope = scope;

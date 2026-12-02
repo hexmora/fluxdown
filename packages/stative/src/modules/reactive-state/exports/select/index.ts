@@ -32,6 +32,8 @@ import { getInputRevision, hasRevisions, isValuesEqual } from './utils';
 
 /** Pure projections keep no input subscriptions until their output is observed. */
 class SelectedState<T> implements IReactiveState<T>, NativeStateAccess<T> {
+  __stateNode: StateNode | null = null;
+
   private active: ReactiveState<T> | null = null;
 
   private snapshot: PublishedState<T> | null = null;
