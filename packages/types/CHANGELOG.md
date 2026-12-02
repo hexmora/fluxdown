@@ -1,5 +1,14 @@
 # @fluxdown/types
 
+## 0.11.1
+
+### Patch Changes
+
+- Updated dependencies [feae5bf]
+  - @fluxdown/mdast@0.7.4
+  - @fluxdown/utils@0.8.0
+  - stative@2.2.0
+
 ## 0.11.0
 
 ### Minor Changes

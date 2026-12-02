@@ -1,5 +1,24 @@
 # @fluxdown/website
 
+## 0.0.18
+
+### Patch Changes
+
+- Updated dependencies [feae5bf]
+  - @fluxdown/core-plugins@0.14.1
+  - @fluxdown/core@0.13.1
+  - @fluxdown/react-plugins@0.12.4
+  - @fluxdown/utils@0.8.0
+  - fluxdown@0.14.5
+  - stative@2.2.0
+  - @fluxdown/angular@0.2.4
+  - @fluxdown/react-native@0.2.5
+  - @fluxdown/react-native-plugins@0.2.4
+  - @fluxdown/solid@0.2.4
+  - @fluxdown/svelte@0.1.4
+  - @fluxdown/taro@0.1.5
+  - @fluxdown/vue@0.3.2
+
 ## 0.0.17
 
 ### Patch Changes
