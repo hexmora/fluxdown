@@ -5,7 +5,7 @@ import { toState } from 'stative';
 import type { BlockReconcilerProps } from './type';
 
 import { useRender } from '../../context';
-import { renderParentChildren } from './utils';
+import { orderRenderPlugins, renderParentChildren } from './utils';
 
 export const BlockReconciler = /*#__PURE__*/ memo(function BlockReconciler({
   block,
@@ -22,5 +22,13 @@ export const BlockReconciler = /*#__PURE__*/ memo(function BlockReconciler({
 
   const renderPlugins = useStateValue(pluginState);
 
-  return renderParentChildren(root, [root], patchState, renderPlugins, getProps);
+  const orderedPlugins = useMemo(() => orderRenderPlugins(renderPlugins), [renderPlugins]);
+
+  return renderParentChildren({
+    parent: root,
+    parents: [root],
+    patches: patchState,
+    plugins: orderedPlugins,
+    getProps,
+  });
 });

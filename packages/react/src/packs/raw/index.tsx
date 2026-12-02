@@ -1,7 +1,7 @@
 import { FluxdownBase } from '@fluxdown/react-base';
 import { getReactProps } from '@fluxdown/react-plugins/base';
 import cn from 'classnames';
-import { forwardRef, memo } from 'react';
+import { forwardRef, memo, useMemo } from 'react';
 
 import type { FluxdownRawProps, FluxdownRef } from './type';
 
@@ -21,11 +21,13 @@ export const FluxdownRaw = /*#__PURE__*/ memo(
   ) {
     const themeStyles = useThemeStyles(theme);
 
+    const mergedStyle = useMemo(
+      () => (style ? { ...themeStyles, ...style } : themeStyles),
+      [style, themeStyles],
+    );
+
     return (
-      <div
-        className={cn(styles.root, ROOT_CLASS_NAME, className)}
-        style={{ ...themeStyles, ...style }}
-      >
+      <div className={cn(styles.root, ROOT_CLASS_NAME, className)} style={mergedStyle}>
         <FluxdownBase {...props} getProps={getReactProps} plugins={plugins} ref={ref} />
       </div>
     );
