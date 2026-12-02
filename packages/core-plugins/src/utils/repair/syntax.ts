@@ -14,7 +14,8 @@ import type {
 } from 'mdast';
 
 import { isEmpty, isString } from 'lodash-es';
-import { decodeString } from 'micromark-util-decode-string';
+
+import { decodeMarkdownString } from '../markdown-decode';
 
 /**
  * A structural tail can already be closed by whitespace, a newline, or a delimiter.
@@ -53,7 +54,7 @@ export const getRepairSourceOffset = (
     return offset;
   }
 
-  if (decodeString(raw) === node.value) {
+  if (decodeMarkdownString(raw) === node.value) {
     const start = getRawTextOffset(raw, offset);
 
     const end = getRawTextOffset(raw, offset + length);
@@ -136,7 +137,7 @@ const getRawTextOffset = (source: string, valueOffset: number): number | undefin
           )?.[0] ?? character)
         : character;
 
-    const value = decodeString(token);
+    const value = decodeMarkdownString(token);
 
     if (decoded + value.length > valueOffset) {
       return value === token ? offset + valueOffset - decoded : undefined;
@@ -164,7 +165,7 @@ export const sliceRepairText = (
     return;
   }
 
-  const exact = decodeString(source) === node.value;
+  const exact = decodeMarkdownString(source) === node.value;
 
   const rawOffset = (offset: number): number | undefined => {
     if (source === node.value) {
@@ -197,7 +198,7 @@ export const sliceRepairText = (
   const raw =
     rawStart === undefined || rawEnd === undefined ? undefined : source.slice(rawStart, rawEnd);
 
-  return raw !== undefined && decodeString(raw) === value
+  return raw !== undefined && decodeMarkdownString(raw) === value
     ? { type: 'text', value, data: { ...node.data, source: raw } }
     : { type: 'text', value };
 };
@@ -213,13 +214,13 @@ const getValueOffset = (node: Text, offset: number): number | undefined => {
     return offset;
   }
 
-  const prefix = decodeString(source.slice(0, offset));
+  const prefix = decodeMarkdownString(source.slice(0, offset));
 
   if (node.value.startsWith(prefix)) {
     return prefix.length;
   }
 
-  const suffix = decodeString(source.slice(offset));
+  const suffix = decodeMarkdownString(source.slice(offset));
 
   return node.value.endsWith(suffix) ? node.value.length - suffix.length : undefined;
 };
@@ -237,7 +238,7 @@ const sliceSourceText = (node: Text, start: number, end: number): Text | undefin
 
   const value = node.value.slice(valueStart, valueEnd);
 
-  return decodeString(source) === value
+  return decodeMarkdownString(source) === value
     ? { type: 'text', value, data: { ...node.data, source } }
     : { type: 'text', value };
 };
@@ -315,7 +316,7 @@ export const getRepairInlineSource = (
       return;
     }
 
-    if (child.type === 'text' && raw !== undefined && decodeString(raw) !== child.value) {
+    if (child.type === 'text' && raw !== undefined && decodeMarkdownString(raw) !== child.value) {
       return;
     }
 
