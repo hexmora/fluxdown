@@ -3,5 +3,10 @@
     "type": "file",
     "name": "diagrams",
     "label": "图表展示"
+  },
+  {
+    "type": "file",
+    "name": "benchmark",
+    "label": "Benchmark"
   }
 ]
