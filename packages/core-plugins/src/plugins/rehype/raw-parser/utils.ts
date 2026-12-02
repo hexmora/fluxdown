@@ -1,7 +1,6 @@
 import type { Nodes, Root, Text } from 'hast';
-import type { Options } from 'rehype-raw';
 
-import { assign, concat } from 'lodash-es';
+import type { RawParserOptions } from './parser';
 
 export const REPAIR_TEXT_TYPE = 'repaired_text';
 
@@ -11,10 +10,11 @@ interface RepairText {
   original: Text;
 }
 
-export const getRawParserOptions = (config: Options | undefined): Options => {
-  return assign({}, config, {
-    passThrough: concat(config?.passThrough ?? [], REPAIR_TEXT_TYPE),
-  });
+export const getRawParserOptions = (config: RawParserOptions | undefined): RawParserOptions => {
+  return {
+    ...config,
+    passThrough: [...(config?.passThrough ?? []), REPAIR_TEXT_TYPE],
+  };
 };
 
 const mapTree = <T extends Nodes>(node: T, transform: (node: Nodes) => Nodes): T => {
