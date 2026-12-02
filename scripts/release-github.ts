@@ -394,7 +394,7 @@ function verifyVersionDiff(candidate: Candidate, target: string) {
       (path) =>
         packageFiles.has(path) ||
         path === 'pnpm-lock.yaml' ||
-        path === 'website/benchmark/repair.json' ||
+        path === 'benchmarks/snapshots/repair.json' ||
         /^\.changeset\/[^/]+\.md$/.test(path),
     ),
     'A version PR may only change package manifests, changelogs, lockfile, consumed changesets and the repair benchmark snapshot',

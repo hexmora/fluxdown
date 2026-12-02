@@ -8,7 +8,7 @@ import {
   inputOffsets,
   scoreTrajectory,
   semanticSnapshot,
-} from '../../benchmark/repair/semantic.mjs';
+} from '../../repair/semantic.mjs';
 import { dom } from './environment.mjs';
 
 const tick = () => {
@@ -37,7 +37,7 @@ export const runBenchmark = async (manifest) => {
   const require = createRequire(import.meta.url);
   const { create, flushSync, staticOracle } = require(manifest.bundle);
   const source = JSON.parse(
-    await readFile(new URL('../../benchmark/repair/corpus.json', import.meta.url), 'utf8'),
+    await readFile(new URL('../../repair/corpus.json', import.meta.url), 'utf8'),
   );
   const libraries = [
     {

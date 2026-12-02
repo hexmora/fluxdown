@@ -1,0 +1,17 @@
+{
+  "$schema": "../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../.oxlintrc.json"],
+  "ignorePatterns": ["snapshots", "repair/corpus.json"],
+  "overrides": [
+    {
+      "files": [
+        "performance/runner.ts",
+        "performance/frameworks/angular/runtime.ts",
+        "scripts/performance/index.ts"
+      ],
+      "rules": {
+        "no-await-in-loop": "off"
+      }
+    }
+  ]
+}

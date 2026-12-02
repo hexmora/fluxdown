@@ -1,0 +1,16 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "resolveJsonModule": true
+  },
+  "include": [
+    "env.d.ts",
+    "index.ts",
+    "type.ts",
+    "performance/*.ts",
+    "performance/frameworks/*/index.ts",
+    "scripts/performance/**/*.ts"
+  ]
+}

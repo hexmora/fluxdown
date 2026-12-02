@@ -9,9 +9,9 @@ import { buildAdapters } from './build.mjs';
 import { dom } from './environment.mjs';
 import { runBenchmark } from './run.mjs';
 
-const website = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const workspace = resolve(website, '..');
-const output = resolve(website, 'benchmark/repair.json');
+const benchmarkRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const workspace = resolve(benchmarkRoot, '..');
+const output = resolve(benchmarkRoot, 'snapshots/repair.json');
 const temporaryOutput = `${output}.${process.pid}.tmp`;
 const temporary = await mkdtemp(join(tmpdir(), 'fluxdown-repair-'));
 const startedAt = performance.now();
@@ -135,7 +135,7 @@ try {
   await rename(temporaryOutput, output);
 
   process.stdout.write(
-    `Updated website/benchmark/repair.json (${report.meta.cases} cases, ${((performance.now() - startedAt) / 1000).toFixed(1)}s)\n`,
+    `Updated benchmarks/snapshots/repair.json (${report.meta.cases} cases, ${((performance.now() - startedAt) / 1000).toFixed(1)}s)\n`,
   );
 } finally {
   dom.window.close();

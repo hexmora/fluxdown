@@ -2,6 +2,7 @@ projects:
   sources:
     workspace: .
   globs:
+    - benchmarks/moon.yml
     - packages/*/moon.yml
     - website/moon.yml
 

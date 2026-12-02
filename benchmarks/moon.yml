@@ -1,0 +1,24 @@
+language: typescript
+layer: tool
+
+fileGroups:
+  sources:
+    - env.d.ts
+    - index.ts
+    - type.ts
+    - snapshots/**/*.json
+    - repair/**/*
+    - performance/**/*
+    - scripts/**/*
+    - tsconfig.json
+    - package.json
+
+tasks:
+  lint:
+    command: pnpm run lint
+    inputs: ["@group(sources)", .oxlintrc.json, /.oxlintrc.json]
+  typecheck:
+    command: pnpm run typecheck
+    inputs: ["@group(sources)", /tsconfig.base.json]
+  check:
+    deps: [typecheck, lint]
