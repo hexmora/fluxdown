@@ -521,15 +521,39 @@ const getRawModeForTag = (tagName: string, space: Namespace): RawMode => {
   return 'data';
 };
 
+export interface RawInspectionResult {
+  hasRaw: boolean;
+
+  needsNormalize: boolean;
+}
+
+// oxlint-disable-next-line unicorn/prefer-set-has -- Fixed lookup tables use arrays by convention.
+const TABLE_STRUCTURAL_ELEMENTS = ['table', 'thead', 'tbody', 'tfoot', 'tr', 'colgroup'];
+
+const isPlainTextNode = (node: HtmlNode): node is Text => {
+  return node.type === 'text' && isUndefined(node.data);
+};
+
+const isTableStructuralWhitespace = (parentTagName: string, node: HtmlNode): boolean => {
+  return (
+    TABLE_STRUCTURAL_ELEMENTS.includes(parentTagName) &&
+    isPlainTextNode(node) &&
+    /^\s*$/.test(node.value)
+  );
+};
+
 /**
- * Inspect whether a HAST tree contains any `raw` nodes while validating that
- * all non-standard nodes are permitted by `passThrough`.
+ * Inspect whether a HAST tree contains any `raw` nodes or requires lightweight
+ * HTML5 normalization (table structural whitespace / adjacent plain text merging)
+ * while validating that all non-standard nodes are permitted.
  */
 export const inspectRawNodes = (
   tree: HtmlNode,
   passThroughSet: ReadonlySet<string> | undefined,
-): boolean => {
+): RawInspectionResult => {
   let hasRaw = false;
+
+  let needsNormalize = false;
 
   const walk = (node: HtmlNode): void => {
     const type = node.type;
@@ -545,7 +569,25 @@ export const inspectRawNodes = (
     }
 
     if ('children' in node && isArray(node.children)) {
+      const parentTagName = type === 'element' ? node.tagName.toLowerCase() : '';
+
+      let previousWasPlainText = false;
+
       for (const child of node.children) {
+        if (parentTagName && isTableStructuralWhitespace(parentTagName, child)) {
+          needsNormalize = true;
+
+          continue;
+        }
+
+        const currentIsPlainText = isPlainTextNode(child);
+
+        if (currentIsPlainText && previousWasPlainText) {
+          needsNormalize = true;
+        }
+
+        previousWasPlainText = currentIsPlainText;
+
         walk(child);
       }
     }
@@ -553,7 +595,59 @@ export const inspectRawNodes = (
 
   walk(tree);
 
-  return hasRaw;
+  return { hasRaw, needsNormalize };
+};
+
+const normalizeHastNode = <T extends Nodes>(node: T): T => {
+  if (!('children' in node) || !isArray(node.children)) {
+    return node;
+  }
+
+  const parentTagName = node.type === 'element' ? node.tagName.toLowerCase() : '';
+
+  let changed = false;
+
+  const nextChildren: RootContent[] = [];
+
+  for (const child of node.children) {
+    if (parentTagName && isTableStructuralWhitespace(parentTagName, child)) {
+      changed = true;
+
+      continue;
+    }
+
+    const mapped = normalizeHastNode(child) as RootContent;
+
+    if (mapped !== child) {
+      changed = true;
+    }
+
+    const previous = last(nextChildren);
+
+    if (previous && isPlainTextNode(previous) && isPlainTextNode(mapped)) {
+      nextChildren[nextChildren.length - 1] = {
+        type: 'text',
+        value: previous.value + mapped.value,
+      };
+
+      changed = true;
+
+      continue;
+    }
+
+    nextChildren.push(mapped);
+  }
+
+  return changed ? ({ ...node, children: nextChildren } as T) : node;
+};
+
+/**
+ * Apply lightweight HTML5 structural normalization without reparsing:
+ * omit whitespace-only text inside table structural containers and coalesce
+ * adjacent plain text siblings while preserving metadata-bearing text boundaries.
+ */
+export const normalizeHastTree = (tree: Root): Root => {
+  return normalizeHastNode(tree);
 };
 
 class RawHtmlFragmentBuilder {
@@ -612,6 +706,14 @@ class RawHtmlFragmentBuilder {
     }
 
     if (value === '') {
+      return;
+    }
+
+    if (
+      this.current.space === 'html' &&
+      TABLE_STRUCTURAL_ELEMENTS.includes(this.current.tagName) &&
+      /^\s*$/.test(value)
+    ) {
       return;
     }
 
@@ -1280,8 +1382,10 @@ export const parseRawHast = (tree: Root, options: RawParserOptions = {}): Root =
       ? new Set(options.passThrough)
       : undefined;
 
-  if (!inspectRawNodes(tree, passThroughSet)) {
-    return tree;
+  const { hasRaw, needsNormalize } = inspectRawNodes(tree, passThroughSet);
+
+  if (!hasRaw) {
+    return needsNormalize ? normalizeHastTree(tree) : tree;
   }
 
   return buildRawHast({ tree, options, passThroughSet });

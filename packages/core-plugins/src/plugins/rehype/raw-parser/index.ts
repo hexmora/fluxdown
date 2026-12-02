@@ -5,7 +5,7 @@ import { type IBasePluginConfig, type IPluggableConfig, PluginPriority } from '@
 
 import { BaseRehypePlugin } from '../base';
 import { RehypePluginKeys } from '../keys';
-import { buildRawHast, inspectRawNodes, type RawParserOptions } from './parser';
+import { buildRawHast, inspectRawNodes, normalizeHastTree, type RawParserOptions } from './parser';
 import { getRawParserOptions, unwrapRepairText, wrapRepairText } from './utils';
 
 export type RawParserRehypePluginConfig = RawParserOptions;
@@ -43,8 +43,10 @@ export class RawParserRehypePlugin extends BaseRehypePlugin {
       const passThroughSet = new Set(options.passThrough ?? []);
 
       return (tree) => {
-        if (!inspectRawNodes(tree, passThroughSet)) {
-          return tree;
+        const { hasRaw, needsNormalize } = inspectRawNodes(tree, passThroughSet);
+
+        if (!hasRaw) {
+          return needsNormalize ? normalizeHastTree(tree) : tree;
         }
 
         return unwrapRepairText(
