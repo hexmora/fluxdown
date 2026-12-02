@@ -1,6 +1,6 @@
 import type { Parent, RootContent } from 'mdast';
 
-import { assert, castArray, first, last } from '@fluxdown/utils';
+import { assert, castArray, first, isString, isUndefined, last } from '@fluxdown/utils';
 
 import type { ProcessMdastParams } from './type';
 import type { ProcessFrame } from './utils';
@@ -19,7 +19,9 @@ export const processMdast = <T extends RootContent | Parent>({
   rightFirst = false,
   scope = 'tree',
 }: ProcessMdastParams<T>) => {
-  const types = allows === undefined ? undefined : castArray(allows);
+  const singleType = isString(allows) ? allows : undefined;
+
+  const types = isUndefined(allows) || singleType ? undefined : castArray(allows);
 
   let stopped = false;
 
@@ -31,6 +33,14 @@ export const processMdast = <T extends RootContent | Parent>({
 
   // Post/in-order revisits parents, including siblings inserted by earlier runners.
   const seen = order === 'pre' ? undefined : new WeakMap<Parent | RootContent, true>();
+
+  const isAllowedNode = (type: string): boolean => {
+    if (singleType) {
+      return type === singleType;
+    }
+
+    return !types || types.includes(type);
+  };
 
   const assertOpen = (name: 'break' | 'skipTree') => {
     if (closed) {
@@ -50,14 +60,14 @@ export const processMdast = <T extends RootContent | Parent>({
     skipped = true;
   };
 
-  const visit = ({ node, parents }: ProcessFrame<T>) => {
-    if (types && !types.includes(node.type)) {
+  const visit = ({ node, parents, hintIndex }: ProcessFrame<T>) => {
+    if (!isAllowedNode(node.type)) {
       return;
     }
 
     const parent = first(parents);
 
-    const index = parent ? getIndex(parent, node) : undefined;
+    const index = parent ? getIndex(parent, node, hintIndex) : undefined;
 
     if (index === -1) {
       return;
@@ -75,7 +85,7 @@ export const processMdast = <T extends RootContent | Parent>({
           return;
         }
 
-        const offset = getIndex(parent, node);
+        const offset = getIndex(parent, node, index);
 
         assert(offset !== -1, 'processMdast: cannot insert next to a detached node');
 
@@ -101,7 +111,7 @@ export const processMdast = <T extends RootContent | Parent>({
       case 'pre': {
         visit(frame);
 
-        if (!skipped) {
+        if (!skipped && children) {
           stack.push(...children);
         }
 
@@ -109,9 +119,9 @@ export const processMdast = <T extends RootContent | Parent>({
       }
 
       case 'post': {
-        const pending = children.filter(({ node: child }) => !seen?.get(child));
+        const pending = children ? children.filter(({ node: child }) => !seen?.get(child)) : null;
 
-        if (pending.length) {
+        if (pending && pending.length > 0) {
           stack.push(frame, ...pending);
         } else {
           visit(frame);
@@ -125,7 +135,7 @@ export const processMdast = <T extends RootContent | Parent>({
       case 'in': {
         const split =
           isMdastParent(node) &&
-          children.length > 0 &&
+          children !== null &&
           children.every(({ node: child }) => !seen?.get(child));
 
         if (split) {

@@ -1,16 +1,36 @@
 import type { ProcessMdastRunnerParams } from '@fluxdown/mdast';
 import type { Parent, RootContent } from 'mdast';
 
-import { isArray, isEmpty, isString, keys, toPairs } from '@fluxdown/utils';
+import { has, isArray, isEmpty, isString, isUndefined } from '@fluxdown/utils';
 
 import { decodeMarkdownString } from '../markdown-decode';
 import { isRepairNodeType } from './node';
 
 interface RepairNodeSnapshot {
   node: Parent | RootContent;
+
   source: string | undefined;
-  fields: (readonly [string, unknown])[];
+
+  keys: string[];
+
+  values: unknown[];
 }
+
+const isTrackedField = (key: string): boolean => key !== 'position' && key !== 'data';
+
+const isArrayShallowEqual = (left: readonly unknown[], right: readonly unknown[]): boolean => {
+  if (left.length !== right.length) {
+    return false;
+  }
+
+  for (let index = 0; index < left.length; index += 1) {
+    if (left[index] !== right[index]) {
+      return false;
+    }
+  }
+
+  return true;
+};
 
 /**
  * Fresh text fragments may retain verified, exactly corresponding raw source.
@@ -24,33 +44,71 @@ const hasRepairTextSource = (node: Parent | RootContent): boolean => {
 };
 
 const snapshotRepairNode = (node: Parent | RootContent): RepairNodeSnapshot => {
+  const record = node as unknown as Record<string, unknown>;
+
+  const keys: string[] = [];
+
+  const values: unknown[] = [];
+
+  for (const key of Object.keys(record)) {
+    if (!isTrackedField(key)) {
+      continue;
+    }
+
+    const value = record[key];
+
+    keys.push(key);
+
+    values.push(isArray(value) ? [...value] : value);
+  }
+
   return {
     node,
     source: node.data?.source,
-    fields: toPairs(node)
-      .filter(([key]) => key !== 'position' && key !== 'data')
-      .map(([key, value]) => [key, isArray(value) ? [...value] : value] as const),
+    keys,
+    values,
   };
 };
 
-const isRepairNodeChanged = ({ node, source, fields }: RepairNodeSnapshot): boolean => {
-  const values = node as unknown as Record<string, unknown>;
+const isRepairNodeChanged = ({ node, source, keys, values }: RepairNodeSnapshot): boolean => {
+  if (source !== node.data?.source) {
+    return true;
+  }
 
-  const names = keys(node).filter((key) => key !== 'position' && key !== 'data');
+  const record = node as unknown as Record<string, unknown>;
 
-  return (
-    source !== node.data?.source ||
-    names.length !== fields.length ||
-    fields.some(([key, previous]) => {
-      const current = values[key];
+  let trackedCount = 0;
 
-      return isArray(previous)
-        ? !isArray(current) ||
-            previous.length !== current.length ||
-            previous.some((item, index) => item !== current[index])
-        : previous !== current;
-    })
-  );
+  for (const key of Object.keys(record)) {
+    if (isTrackedField(key)) {
+      trackedCount += 1;
+    }
+  }
+
+  if (trackedCount !== keys.length) {
+    return true;
+  }
+
+  for (let index = 0; index < keys.length; index += 1) {
+    const key = keys[index]!;
+
+    if (!has(record, key)) {
+      return true;
+    }
+
+    const previous = values[index];
+    const current = record[key];
+
+    if (isArray(previous)) {
+      if (!isArray(current) || !isArrayShallowEqual(previous, current)) {
+        return true;
+      }
+    } else if (previous !== current) {
+      return true;
+    }
+  }
+
+  return false;
 };
 
 const getRepairAncestors = (
@@ -71,12 +129,11 @@ const getRepairAncestors = (
     }
 
     if ('children' in entry.node) {
-      pending.push(
-        ...entry.node.children.map((child) => ({
-          node: child,
-          parents: [...entry.parents, entry.node],
-        })),
-      );
+      const nextParents = [...entry.parents, entry.node];
+
+      for (const child of entry.node.children) {
+        pending.push({ node: child, parents: nextParents });
+      }
     }
   }
 
@@ -87,45 +144,65 @@ const getRepairAncestors = (
  * Track the local mutation boundary and discard provenance that no longer describes it.
  */
 export class RepairSourceTracker<T extends Parent | RootContent> {
-  private params: ProcessMdastRunnerParams<T>;
+  private readonly params: ProcessMdastRunnerParams<T>;
 
-  private children: RootContent[];
+  private readonly children: RootContent[] | null;
 
-  private parentChildren: RootContent[] | undefined;
+  private readonly parentChildren: RootContent[] | undefined;
 
-  private parentLength: number | undefined;
+  private readonly parentLength: number | undefined;
 
-  private nodes: (Parent | RootContent)[];
+  private readonly snapshots: RepairNodeSnapshot[];
 
-  private snapshots: RepairNodeSnapshot[];
+  private recursiveChanges: (Parent | RootContent)[] | null = null;
 
-  private recursiveChanges: (Parent | RootContent)[] = [];
-
-  private insertions: RootContent[] = [];
+  private insertions: RootContent[] | null = null;
 
   constructor(params: ProcessMdastRunnerParams<T>) {
     this.params = params;
 
     const { node, parent, index } = params;
 
-    this.children = 'children' in node ? [...node.children] : [];
+    this.children = 'children' in node && node.children.length > 0 ? [...node.children] : null;
 
     this.parentChildren = parent?.children;
 
     this.parentLength = this.parentChildren?.length;
 
-    const siblings =
-      index === undefined
-        ? []
-        : [this.parentChildren?.[index - 1], this.parentChildren?.[index + 1]];
+    const snapshots: RepairNodeSnapshot[] = [snapshotRepairNode(node)];
 
-    this.nodes = [node, ...this.children, ...siblings.filter((sibling) => sibling !== undefined)];
+    if (this.children) {
+      for (const child of this.children) {
+        snapshots.push(snapshotRepairNode(child));
+      }
+    }
 
-    this.snapshots = this.nodes.map(snapshotRepairNode);
+    if (!isUndefined(index) && this.parentChildren) {
+      const previousSibling = this.parentChildren[index - 1];
+      const nextSibling = this.parentChildren[index + 1];
+
+      if (previousSibling) {
+        snapshots.push(snapshotRepairNode(previousSibling));
+      }
+
+      if (nextSibling) {
+        snapshots.push(snapshotRepairNode(nextSibling));
+      }
+    }
+
+    this.snapshots = snapshots;
+  }
+
+  private hasTrackedNode(target: Parent | RootContent): boolean {
+    return this.snapshots.some(({ node }) => node === target);
   }
 
   recordInsertions(content: RootContent[]): void {
-    this.insertions.push(...content.filter((item) => !this.nodes.includes(item)));
+    for (const item of content) {
+      if (!this.hasTrackedNode(item)) {
+        (this.insertions ??= []).push(item);
+      }
+    }
   }
 
   runRecursive(node: Parent, run: () => void): void {
@@ -136,8 +213,8 @@ export class RepairSourceTracker<T extends Parent | RootContent> {
     try {
       run();
     } finally {
-      if (source !== node.data?.source) {
-        this.recursiveChanges.push(...ancestors);
+      if (source !== node.data?.source && ancestors.length > 0) {
+        (this.recursiveChanges ??= []).push(...ancestors);
       }
     }
   }
@@ -145,47 +222,65 @@ export class RepairSourceTracker<T extends Parent | RootContent> {
   invalidate(): void {
     const { node, parent, parents, index } = this.params;
 
-    const changed = this.snapshots.filter(isRepairNodeChanged).map((snapshot) => snapshot.node);
+    let changed: (Parent | RootContent)[] | null = null;
 
-    const parentChanged =
+    for (const snapshot of this.snapshots) {
+      if (isRepairNodeChanged(snapshot)) {
+        (changed ??= []).push(snapshot.node);
+      }
+    }
+
+    const parentChanged = Boolean(
       parent &&
       (parent.children !== this.parentChildren ||
         parent.children.length !== this.parentLength ||
-        (index !== undefined && parent.children[index] !== node));
+        (!isUndefined(index) && parent.children[index] !== node)),
+    );
 
-    if (changed.length === 0 && !parentChanged && this.recursiveChanges.length === 0) {
+    if (!changed && !parentChanged && !this.recursiveChanges) {
       return;
     }
 
-    const invalid = [
-      ...changed,
+    const invalid: (Parent | RootContent)[] = [
+      ...(changed ?? []),
       ...parents,
-      ...this.recursiveChanges,
-      ...this.insertions.filter((item) => !hasRepairTextSource(item)),
+      ...(this.recursiveChanges ?? []),
     ];
 
-    if (parentChanged && index !== undefined) {
+    if (this.insertions) {
+      for (const item of this.insertions) {
+        if (!hasRepairTextSource(item)) {
+          invalid.push(item);
+        }
+      }
+    }
+
+    if (parent && parentChanged && !isUndefined(index)) {
       const replacement = parent.children[index];
 
-      if (replacement && !this.nodes.includes(replacement) && !hasRepairTextSource(replacement)) {
+      if (replacement && !this.hasTrackedNode(replacement) && !hasRepairTextSource(replacement)) {
         invalid.push(replacement);
       }
     }
 
-    if (changed.some((changedNode) => this.children.includes(changedNode as RootContent))) {
+    if (
+      changed &&
+      this.children &&
+      changed.some((changedNode) => this.children!.includes(changedNode as RootContent))
+    ) {
       invalid.push(node);
     }
 
     if ('children' in node) {
-      invalid.push(
-        ...node.children.filter(
-          (child) => !this.children.includes(child) && !hasRepairTextSource(child),
-        ),
-      );
+      for (const child of node.children) {
+        if (!this.children?.includes(child) && !hasRepairTextSource(child)) {
+          invalid.push(child);
+        }
+      }
     }
 
     for (const changedNode of invalid) {
-      if (changedNode.data?.source === undefined) {
+      if (isUndefined(changedNode.data?.source)) {
         continue;
       }
 

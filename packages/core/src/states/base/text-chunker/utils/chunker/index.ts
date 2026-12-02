@@ -20,6 +20,9 @@ import {
 
 const DEFAULT_CONFIG: TextChunkerConfig = { indentedCode: true, setextHeading: true, tex: true };
 
+const HTML_TAG_PATTERN =
+  /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<\?[\s\S]*?(?:\?>|$)|<![^>]*(?:>|$)|<\/?([A-Za-z][\w:-]*)\b(?:[^<>"']|"[^"]*"|'[^']*')*>/g;
+
 // oxlint-disable-next-line unicorn/prefer-set-has -- Fixed lookup tables use arrays by convention.
 const VOID_TAGS = [
   'area',
@@ -381,16 +384,20 @@ export class LexerChunker {
   /** Track HTML containers across blocks without inspecting code or escaped text. */
   private trackHtmlContainers(token: Token): void {
     if (token.type !== 'html') {
-      if ((token.type === 'paragraph' || token.type === 'text') && token.tokens) {
-        token.tokens.forEach((child) => this.trackHtmlContainers(child));
+      if (
+        (token.type === 'paragraph' || token.type === 'text') &&
+        token.tokens &&
+        token.raw.includes('<')
+      ) {
+        for (const child of token.tokens) {
+          this.trackHtmlContainers(child);
+        }
       }
 
       return;
     }
 
-    const tags = token.raw.matchAll(
-      /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<\?[\s\S]*?(?:\?>|$)|<![^>]*(?:>|$)|<\/?([A-Za-z][\w:-]*)\b(?:[^<>"']|"[^"]*"|'[^']*')*>/g,
-    );
+    const tags = token.raw.matchAll(HTML_TAG_PATTERN);
 
     for (const match of tags) {
       const tag = match[1]?.toLowerCase();
