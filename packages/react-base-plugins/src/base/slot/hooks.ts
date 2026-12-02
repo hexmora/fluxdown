@@ -2,11 +2,13 @@ import type { SlotPluginContext } from '@fluxdown/types';
 
 import { isPluggablesEqual, PluginBuilder } from '@fluxdown/core';
 import { useDeferredUnmount, useStateOf, useStateValue, useStatic } from '@fluxdown/react-hooks';
-import { identity, set } from '@fluxdown/utils';
+import { identity, mapValues, set } from '@fluxdown/utils';
 import { useMemo } from 'react';
 import { render, S } from 'stative';
 
-import type { AnySlotPluggable, AnySlotPlugin, Slots } from './type';
+import type { AnySlotPluggable, AnySlotPlugin, ComposedSlots, Slots } from './type';
+
+import { createSlotComposer } from './utils';
 
 export const useSlots = (pluggables: readonly AnySlotPluggable[]): Partial<Slots> => {
   const plugins = useStateOf<AnySlotPluggable[]>([...pluggables], isPluggablesEqual);
@@ -42,4 +44,13 @@ export const useSlots = (pluggables: readonly AnySlotPluggable[]): Partial<Slots
 
     return slots;
   }, [instances]);
+};
+
+export const useComposedSlots = (slots: Partial<Slots>): Partial<ComposedSlots> => {
+  const compose = useStatic(createSlotComposer);
+
+  return useMemo(
+    () => mapValues(slots, (plugins) => (plugins ? compose(plugins) : null)),
+    [compose, slots],
+  );
 };

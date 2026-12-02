@@ -25,3 +25,15 @@ export interface RenderNodeParams {
 
   getProps: GetPropsFunction | undefined | null;
 }
+
+export interface RenderParentChildrenParams {
+  parent: Parent;
+
+  parents: Parent[];
+
+  patches: IReactiveState<IRenderPatchItem<ReactNode>[]>;
+
+  plugins: IReactRenderPlugin[];
+
+  getProps: GetPropsFunction | undefined | null;
+}

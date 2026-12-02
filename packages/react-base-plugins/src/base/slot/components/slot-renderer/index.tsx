@@ -1,11 +1,10 @@
-import { useStatic } from '@fluxdown/react-hooks';
 import { memo, useContext, useMemo } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 
 import type { SlotRendererProps } from './type';
 
 import { SlotFallbackContext, SlotsContext } from '../../context';
-import { createSlotComposer, isNamedSlot } from '../../utils';
+import { isNamedSlot } from '../../utils';
 import { SlotErrorFallback } from '../slot-error-fallback';
 
 export * from './type';
@@ -16,28 +15,11 @@ export const SlotRenderer = /*#__PURE__*/ memo(function SlotRenderer({
 }: SlotRendererProps) {
   const slots = useContext(SlotsContext);
 
-  const composePlugins = useStatic(createSlotComposer);
+  const Component = slots?.[type] ?? null;
 
-  const currentPlugins = slots?.[type];
+  const Wrapper = slots?.Wrapper ?? null;
 
-  const wrapperPlugins = slots?.Wrapper;
-
-  const fallbackPlugins = slots?.Fallback;
-
-  const Component = useMemo(
-    () => composePlugins(currentPlugins ?? []),
-    [composePlugins, currentPlugins],
-  );
-
-  const Wrapper = useMemo(
-    () => composePlugins(wrapperPlugins ?? []),
-    [composePlugins, wrapperPlugins],
-  );
-
-  const Fallback = useMemo(
-    () => composePlugins(fallbackPlugins ?? []),
-    [composePlugins, fallbackPlugins],
-  );
+  const Fallback = slots?.Fallback ?? null;
 
   const fallbackContext = useMemo(
     () => (isNamedSlot(type) ? { Component: Fallback, props, type } : null),
