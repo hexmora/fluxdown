@@ -2,10 +2,9 @@
  * @jsxImportSource stative
  */
 
-import type { IRehypePlugin } from '@fluxdown/types';
 import type { ElementContent, Parent } from 'hast';
 
-import { D, type JSXDescriptor, once, useCreate, useDefaults } from 'stative';
+import { D, type JSXDescriptor, once, useDefaults } from 'stative';
 
 import type { IRenderPlugin } from '../../externals';
 import type { CoreInputs } from './type';
@@ -16,14 +15,13 @@ import {
   ChunkerConfig,
   MapperPluggables,
   RawPatchesMapper,
-  RehypePluggables,
-  RemarkPlugins,
   RenderPatchesMapper,
   RenderPluggables,
+  useSharedRehypes,
+  useSharedRemarks,
 } from './states';
 
 export * from './states';
-
 export * from './type';
 
 export const Core = /*#__PURE__*/ once(function Core<R, C = {}>({
@@ -47,7 +45,18 @@ export const Core = /*#__PURE__*/ once(function Core<R, C = {}>({
 
   const mapperSources = useDefaults(mappers, {});
 
-  const rehypePluggables = useCreate(<RehypePluggables config={build} extras={rehypeSources} />);
+  const getRemarks = useSharedRemarks({
+    build,
+    cacheStore,
+    extras: remarkSources,
+    repairs: repairSources,
+  });
+
+  const getRehypes = useSharedRehypes({
+    build,
+    cacheStore,
+    extras: rehypeSources,
+  });
 
   return (
     <Renderer
@@ -73,20 +82,8 @@ export const Core = /*#__PURE__*/ once(function Core<R, C = {}>({
                 />
               }
               config={build}
-              getRemarks={({ config }) => (
-                <RemarkPlugins
-                  cacheStore={D(cacheStore)}
-                  config={config}
-                  extras={remarkSources}
-                  repairs={repairSources}
-                />
-              )}
-              getRehypes={() => (
-                <PluginBuilder<IRehypePlugin>
-                  cacheStore={D(cacheStore)}
-                  plugins={rehypePluggables}
-                />
-              )}
+              getRemarks={getRemarks}
+              getRehypes={getRehypes}
             />
           }
         />
