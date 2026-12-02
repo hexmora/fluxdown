@@ -8,7 +8,7 @@ import type { Plugin } from 'unified';
 
 import { type IBasePluginConfig, type IPluggableConfig, PluginPriority } from '@fluxdown/types';
 
-import { processRepairByPlugins } from '../../../utils';
+import { orderActiveRepairPlugins, runOrderedRepairPlugins } from '../../../utils';
 import { BaseRemarkPlugin } from '../base';
 import { RemarkPluginKeys } from '../keys';
 import { setTextSource } from '../utils';
@@ -49,11 +49,13 @@ export class ApplyRepairsRemarkPlugin extends BaseRemarkPlugin {
 
     const { plugins, ending, safe } = this.innerConfig;
 
+    const orderedPlugins = orderActiveRepairPlugins(plugins, ending);
+
     this.plugin = function () {
       this.use(setTextSource);
 
       return (tree) => {
-        processRepairByPlugins({ node: tree, plugins, ending, safe });
+        runOrderedRepairPlugins({ node: tree, plugins: orderedPlugins, safe });
       };
     };
   }

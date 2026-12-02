@@ -254,19 +254,25 @@ const hasExplicitReference = (source: string): boolean => {
 };
 
 const hasDocumentScopedTokens = (tokens: Token[]): boolean => {
-  /*
-   * Keep parsed code, HTML and links opaque, but allow formatting inside an outer label.
-   */
-  const source = tokens
-    .map((token) =>
-      (token.type === 'text' && !('tokens' in token && token.tokens?.length)) ||
-      token.type === 'escape'
-        ? token.raw
-        : '\0'.repeat(token.raw.length),
-    )
-    .join('');
+  if (tokens.some((token) => token.raw.includes('['))) {
+    /*
+     * Keep parsed code, HTML and links opaque, but allow formatting inside an outer label.
+     */
+    const source = tokens
+      .map((token) =>
+        (token.type === 'text' && !('tokens' in token && token.tokens?.length)) ||
+        token.type === 'escape'
+          ? token.raw
+          : '\0'.repeat(token.raw.length),
+      )
+      .join('');
 
-  return hasExplicitReference(source) || tokens.some(hasDocumentScopedSyntax);
+    if (hasExplicitReference(source)) {
+      return true;
+    }
+  }
+
+  return tokens.some(hasDocumentScopedSyntax);
 };
 
 export const hasDocumentScopedSyntax = (token: Token): boolean => {
@@ -286,6 +292,10 @@ export const hasDocumentScopedSyntax = (token: Token): boolean => {
     return true;
   }
 
+  if (!tree.raw.includes('[')) {
+    return false;
+  }
+
   if (tree.type === 'text' && (!tree.tokens || tree.tokens.length === 0)) {
     return hasFootnoteReference(tree.raw) || hasExplicitReference(tree.raw);
   }
@@ -298,8 +308,13 @@ export const hasDocumentScopedSyntax = (token: Token): boolean => {
     return true;
   }
 
-  const tableCells = [...(tree.header ?? []), ...(tree.rows?.flat() ?? [])];
-  return tableCells.some((cell) => hasDocumentScopedTokens(cell.tokens));
+  if (tree.header?.some((cell) => hasDocumentScopedTokens(cell.tokens))) {
+    return true;
+  }
+
+  return Boolean(
+    tree.rows?.some((row) => row.some((cell) => hasDocumentScopedTokens(cell.tokens))),
+  );
 };
 
 type NormalizedMarkdown = {

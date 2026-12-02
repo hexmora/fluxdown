@@ -1,9 +1,9 @@
-import { isEqual } from '@fluxdown/utils';
+import { shallowEqual } from 'shallow-equal';
 import { once, useDefaults, useMap } from 'stative';
 
-import type { IBlockSection, TextChunkerInputs } from './type';
+import type { TextChunkerInputs } from './type';
 
-import { chunkPatchesByTexts, isSectionEqual } from './utils';
+import { mapBlockSections } from './utils';
 import { LexerChunker } from './utils/chunker';
 
 export * from './type';
@@ -21,24 +21,5 @@ export const TextChunker = /*#__PURE__*/ once(function TextChunker({
     chunker.chunk(currentText, currentConfig),
   );
 
-  return useMap(
-    [texts, patches],
-    ([currentTexts, currentPatches], previous): IBlockSection[] => {
-      const patchGroups =
-        currentPatches.length > 0 ? chunkPatchesByTexts(currentPatches, currentTexts) : null;
-
-      return currentTexts.map((sectionText, index) => {
-        const section = { text: sectionText, patches: patchGroups?.[index] ?? [] };
-
-        const previousSection = previous?.[1][index];
-
-        if (previousSection && isSectionEqual(previousSection, section)) {
-          return previousSection;
-        }
-
-        return section;
-      });
-    },
-    isEqual,
-  );
+  return useMap([texts, patches], mapBlockSections, shallowEqual);
 });
