@@ -1,6 +1,6 @@
 import type { Parent, RootContent, RootContentMap } from 'mdast';
 
-import { last } from 'lodash-es';
+import { last } from '@fluxdown/utils';
 
 export const isRepairNodeType = <T extends keyof RootContentMap>(
   node: Parent | RootContent,

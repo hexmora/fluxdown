@@ -1,4 +1,4 @@
-import { isEqual } from 'lodash-es';
+import { isEqual } from '@fluxdown/utils';
 import { once, S, useCreate, useMap, useSelect } from 'stative';
 
 import type { CompiledBlockContentInputs } from './type';

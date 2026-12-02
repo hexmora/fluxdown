@@ -3,7 +3,7 @@ import type { Plugin } from 'unified';
 
 import { isMdastParent, processMdast } from '@fluxdown/mdast';
 import { type IBasePluginConfig, type IPluggableConfig, PluginPriority } from '@fluxdown/types';
-import { cloneDeep } from 'lodash-es';
+import { cloneDeep } from '@fluxdown/utils';
 
 import type { SyntaxHtmlAllowedRemarkPluginConfig } from './type';
 

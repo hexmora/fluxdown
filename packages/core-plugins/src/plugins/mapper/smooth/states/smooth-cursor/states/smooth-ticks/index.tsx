@@ -2,7 +2,7 @@
  * @jsxImportSource stative
  */
 
-import { sumBy } from 'lodash-es';
+import { sumBy } from '@fluxdown/utils';
 import { D, type JSXDescriptor, once, useMap, useSwitchMap } from 'stative';
 
 import type { SmoothTickerClass } from '../../../../type';

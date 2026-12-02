@@ -1,6 +1,6 @@
 import type { Parent, PhrasingContent } from 'mdast';
 
-import { last, nth } from 'lodash-es';
+import { last, nth } from '@fluxdown/utils';
 
 import { getRepairSourceOffset, isRepairMarker, sliceRepairText } from '../../../utils';
 

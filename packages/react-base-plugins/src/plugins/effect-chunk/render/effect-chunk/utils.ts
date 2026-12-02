@@ -1,7 +1,7 @@
 import type { Element, ElementContent } from 'hast';
 
 import { CHUNK_DATA_ATTR, CHUNK_TAG_NAME } from '@fluxdown/core-plugins/plugins/mapper/chunk';
-import { toNumber } from 'lodash-es';
+import { toNumber } from '@fluxdown/utils';
 
 import { isElementWithTag } from '../../../../base';
 

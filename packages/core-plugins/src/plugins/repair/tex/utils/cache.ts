@@ -1,4 +1,4 @@
-import { findLast } from 'lodash-es';
+import { findLast } from '@fluxdown/utils';
 
 import type { TexMode, TexRender } from '../type';
 

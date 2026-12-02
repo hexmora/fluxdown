@@ -58,12 +58,10 @@
   },
   "dependencies": {
     "@fluxdown/utils": "workspace:^",
-    "@types/mdast": "catalog:",
-    "lodash-es": "catalog:"
+    "@types/mdast": "catalog:"
   },
   "devDependencies": {
     "@rslib/core": "catalog:",
-    "@types/lodash-es": "catalog:",
     "@types/node": "catalog:",
     "oxlint": "catalog:",
     "typescript": "catalog:"

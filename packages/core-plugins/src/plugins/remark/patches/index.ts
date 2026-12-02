@@ -7,7 +7,7 @@ import {
   PluginPriority,
   type RemarkPluginConfigContext,
 } from '@fluxdown/types';
-import { cloneDeep, isString } from 'lodash-es';
+import { cloneDeep, isString } from '@fluxdown/utils';
 
 import type { PatchesRemarkPluginConfig } from './type';
 

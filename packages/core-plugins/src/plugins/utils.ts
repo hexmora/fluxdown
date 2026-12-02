@@ -1,6 +1,6 @@
 import type { IPluggable, IPluginWithConfig } from '@fluxdown/types';
 
-import { isArray } from 'lodash-es';
+import { isArray } from '@fluxdown/utils';
 
 /**
  * Inspect plugin configuration by its stable key without importing its implementation.

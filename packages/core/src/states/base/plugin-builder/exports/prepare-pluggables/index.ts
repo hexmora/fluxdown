@@ -1,6 +1,6 @@
 import type { PluginHooks } from '@fluxdown/types';
 
-import { isArray, isNil } from 'lodash-es';
+import { isArray, isNil } from '@fluxdown/utils';
 
 import type { AnyPluggable } from '../../type';
 

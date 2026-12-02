@@ -1,4 +1,4 @@
-import { has, isUndefined, last } from 'lodash-es';
+import { has, isUndefined, last } from '@fluxdown/utils';
 
 const toSet = (words: string): Set<string> => new Set(words.split(' '));
 

@@ -1,7 +1,6 @@
-import { noop } from 'lodash-es';
-
 import type { IMutableState, MutableStateParams } from './type';
 
+import { noop } from '../__internal__';
 import { ReactiveState } from '../reactive-state';
 
 export class MutableState<T> extends ReactiveState<T> implements IMutableState<T> {

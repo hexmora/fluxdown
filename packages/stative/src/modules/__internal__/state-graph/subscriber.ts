@@ -1,8 +1,7 @@
-import { isFunction } from 'lodash-es';
-
 import type { StateSubscriber } from '../state';
 import type { StateNode } from './node';
 
+import { isFunction } from '../utils';
 import { StateContext } from './context';
 
 export const notifyStateSubscriber = <T>(

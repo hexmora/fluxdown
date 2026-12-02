@@ -1,8 +1,7 @@
 import type { Element, Root } from 'hast';
 import type { Schema as SanitizationSchema } from 'hast-util-sanitize';
 
-import { defaultsBy } from '@fluxdown/utils';
-import { concat, isArray, uniq } from 'lodash-es';
+import { concat, defaultsBy, isArray, uniq } from '@fluxdown/utils';
 import { defaultSchema } from 'rehype-sanitize';
 
 export interface CreateSchemaParams {

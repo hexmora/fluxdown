@@ -6,7 +6,7 @@ import {
   SCALE_TAG_NAME,
   SCALE_WORD_VALUE,
 } from '@fluxdown/core-plugins/plugins/mapper/scale';
-import { toNumber } from 'lodash-es';
+import { toNumber } from '@fluxdown/utils';
 
 import { isElementWithTag } from '../../../../base';
 

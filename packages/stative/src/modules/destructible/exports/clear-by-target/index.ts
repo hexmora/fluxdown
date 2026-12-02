@@ -1,8 +1,8 @@
-import { isFunction } from 'lodash-es';
 import { Subject } from 'rxjs';
 
 import type { DestructibleTarget } from '../../type';
 
+import { isFunction } from '../../../__internal__';
 import { isDestructible } from './utils';
 
 export const clearByTarget = (target: DestructibleTarget) => {

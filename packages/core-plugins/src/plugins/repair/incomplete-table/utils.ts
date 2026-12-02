@@ -1,7 +1,7 @@
 import type { Data, Paragraph, Parent, PhrasingContent, RootContent } from 'mdast';
 import type { Node } from 'unist';
 
-import { isEmpty, isString } from 'lodash-es';
+import { isEmpty, isString } from '@fluxdown/utils';
 
 import { decodeMarkdownString, getRepairInlineSource, isRepairSourceTail } from '../../../utils';
 import {

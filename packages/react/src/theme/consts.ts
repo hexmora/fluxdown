@@ -1,4 +1,4 @@
-import { mapValues } from 'lodash-es';
+import { mapValues } from '@fluxdown/utils';
 
 import { PRESET_THEME_MAP } from './presets';
 import { mapTokensToStyles } from './utils';

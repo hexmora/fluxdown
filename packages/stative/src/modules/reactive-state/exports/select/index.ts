@@ -1,6 +1,5 @@
 import type { Observer, Subscription } from 'rxjs';
 
-import { isArray } from 'lodash-es';
 import { Observable } from 'rxjs';
 
 import type {
@@ -21,6 +20,7 @@ import {
   getNativeStateAccess,
   hasNativeAccessors,
   hasNativeValueAccessor,
+  isArray,
   observeState,
   StateContext,
   StateNode,

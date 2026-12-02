@@ -1,7 +1,6 @@
 import type { IPluggable, PluginClass } from '@fluxdown/types';
 
-import { assert } from '@fluxdown/utils';
-import { first, isArray } from 'lodash-es';
+import { assert, first, isArray } from '@fluxdown/utils';
 
 import type { CachePlugin, PluginCacheEntry } from './type';
 

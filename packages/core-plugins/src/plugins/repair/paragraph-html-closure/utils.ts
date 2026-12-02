@@ -1,6 +1,6 @@
 import type { Paragraph, PhrasingContent } from 'mdast';
 
-import { first, last, nth } from 'lodash-es';
+import { first, last, nth } from '@fluxdown/utils';
 
 import type { OpenHtmlTag, ParsedHtmlTag } from './type';
 

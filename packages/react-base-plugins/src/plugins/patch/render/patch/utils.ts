@@ -1,6 +1,6 @@
 import type { ElementContent } from 'hast';
 
-import { isString } from 'lodash-es';
+import { isString } from '@fluxdown/utils';
 
 import type { PatchElement } from './type';
 

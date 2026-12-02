@@ -1,6 +1,6 @@
 import type { Element } from 'hast';
 
-import { forOwn, isNumber, isObjectLike, isString } from 'lodash-es';
+import { forOwn, isNumber, isObjectLike, isString } from '@fluxdown/utils';
 
 const BLOCKED_TAG_NAMES = [
   'base',

@@ -1,6 +1,6 @@
 import type { IRangeState } from '@fluxdown/types';
 
-import { isEqual } from 'lodash-es';
+import { isEqual } from '@fluxdown/utils';
 import { D, once, useClearable, useMap, useSelect, useSwitchMap } from 'stative';
 
 import type { CutoffBlockInputs } from './type';

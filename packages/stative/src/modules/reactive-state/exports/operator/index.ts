@@ -1,4 +1,3 @@
-import { isArray, isFunction, isUndefined } from 'lodash-es';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { shallowEqual } from 'shallow-equal';
 
@@ -13,9 +12,12 @@ import type {
 
 import {
   compute,
+  isArray,
+  isFunction,
   isReactiveStateLike,
   isStateClosureLike,
   isStateSourceLike,
+  isUndefined,
 } from '../../../__internal__';
 import { ReactiveState } from '../../main';
 import { deriveState } from '../../utils';

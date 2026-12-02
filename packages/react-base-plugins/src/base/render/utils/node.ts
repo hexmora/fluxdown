@@ -1,6 +1,6 @@
 import type { Element, ElementContent, Node, Parent, Text } from 'hast';
 
-import { isString } from 'lodash-es';
+import { isString } from '@fluxdown/utils';
 
 export const isHastElement = (node: Node, tagName?: string): node is Element => {
   if (node.type !== 'element' || !('tagName' in node) || !isString(node.tagName)) {

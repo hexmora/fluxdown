@@ -1,8 +1,6 @@
-import { isObject } from 'lodash-es';
-
 import type { IReactiveState } from '../../type';
 
-import { getStateRevision } from '../../../__internal__';
+import { getStateRevision, isObject } from '../../../__internal__';
 
 export const getInputRevision = (source: IReactiveState<unknown>, value: unknown) => {
   return isObject(value) ? getStateRevision(source) : 0;

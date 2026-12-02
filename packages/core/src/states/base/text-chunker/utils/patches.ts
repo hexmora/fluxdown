@@ -1,6 +1,6 @@
 import type { IRawPatchItem, IRawPatchRange } from '@fluxdown/types';
 
-import { isSafeInteger, last, sortBy } from 'lodash-es';
+import { isSafeInteger, last, sortBy } from '@fluxdown/utils';
 
 type TextRange = {
   start: number;

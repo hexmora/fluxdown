@@ -1,6 +1,6 @@
 import type { Marked, Token } from 'marked';
 
-import { keys, last, trimStart } from 'lodash-es';
+import { keys, last, trimStart } from '@fluxdown/utils';
 
 import type { TextChunkerConfig } from '../../type';
 

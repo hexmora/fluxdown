@@ -1,7 +1,7 @@
 import type { IBlockState } from '@fluxdown/types';
 import type { Root as HastRoot } from 'hast';
 
-import { last } from 'lodash-es';
+import { last } from '@fluxdown/utils';
 import { shallowEqual } from 'shallow-equal';
 import { once, useClearable, useMap } from 'stative';
 

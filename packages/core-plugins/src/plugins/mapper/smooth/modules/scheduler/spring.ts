@@ -1,4 +1,4 @@
-import { clamp, isUndefined } from 'lodash-es';
+import { clamp, isUndefined } from '@fluxdown/utils';
 
 import { BaseSmoothScheduler } from './base';
 

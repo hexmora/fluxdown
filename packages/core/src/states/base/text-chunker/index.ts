@@ -1,4 +1,4 @@
-import { isEqual } from 'lodash-es';
+import { isEqual } from '@fluxdown/utils';
 import { once, useDefaults, useMap } from 'stative';
 
 import type { IBlockSection, TextChunkerInputs } from './type';

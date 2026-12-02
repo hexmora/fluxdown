@@ -1,4 +1,4 @@
-import { sumBy } from 'lodash-es';
+import { sumBy } from '@fluxdown/utils';
 import { shallowEqual } from 'shallow-equal';
 import { once, S, useCombine, useCreate, useMap } from 'stative';
 

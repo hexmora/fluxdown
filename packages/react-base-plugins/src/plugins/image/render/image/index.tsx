@@ -1,7 +1,6 @@
 import type { IPluggableConfig } from '@fluxdown/types';
 
-import { assert } from '@fluxdown/utils';
-import { isString } from 'lodash-es';
+import { assert, isString } from '@fluxdown/utils';
 
 import type { ReactRenderMatchParams, ReactRenderParams } from '../../../../base';
 

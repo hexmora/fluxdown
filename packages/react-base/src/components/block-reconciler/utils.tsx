@@ -7,7 +7,7 @@ import type { IReactiveState } from 'stative';
 
 import { isHastElement, isHastParent } from '@fluxdown/react-base-plugins/base';
 import { PluginPriority } from '@fluxdown/types';
-import { isObject, isString } from 'lodash-es';
+import { isObject, isString } from '@fluxdown/utils';
 import { Fragment } from 'react';
 
 import type { RenderNodeParams } from './type';

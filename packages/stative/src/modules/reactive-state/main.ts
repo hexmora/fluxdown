@@ -1,6 +1,5 @@
 import type { Subscription, TeardownLogic } from 'rxjs';
 
-import { isFunction, noop } from 'lodash-es';
 import { Observable, UnsubscriptionError } from 'rxjs';
 
 import type {
@@ -21,6 +20,8 @@ import type { PendingType } from './utils';
 import {
   hasNativeAccessors,
   hasNativeValueAccessor,
+  isFunction,
+  noop,
   StateBatch,
   StateContext,
   StateNode,

@@ -1,5 +1,4 @@
-import { noop } from 'lodash-es';
-
+import { noop } from '../utils';
 import { StateBatch } from './batch';
 import { StateContext } from './context';
 import { StateLinks } from './links';

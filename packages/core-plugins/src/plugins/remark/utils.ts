@@ -2,7 +2,7 @@ import type { Root } from 'mdast';
 import type { Plugin } from 'unified';
 import type { Node } from 'unist';
 
-import { assign, isArray, isEmpty } from 'lodash-es';
+import { assign, isArray, isEmpty } from '@fluxdown/utils';
 
 /**
  * Capture provenance before transformers run; repairs never consult coordinates.
