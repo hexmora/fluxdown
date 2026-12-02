@@ -6,27 +6,53 @@ import { createProcessorSnapshot, isProcessorEqual } from './utils';
 
 export * from './type';
 
-/** Reuses the prepared pipeline while its ordered plugins and namespace stay unchanged. */
-export class MarkdownCompiler {
-  private processor?: ProcessorSnapshot;
+const MAX_CACHED_PROCESSORS = 4;
 
+/** Reuses prepared pipelines across recent plugin configurations and namespaces. */
+export class MarkdownCompiler {
   static build(inputs: MarkdownCompilerInputs): HastRoot {
     const compiler = new MarkdownCompiler();
 
     return compiler.build(inputs);
   }
 
-  build(inputs: MarkdownCompilerInputs): HastRoot {
-    if (!this.processor || !isProcessorEqual(this.processor, inputs)) {
-      this.processor = createProcessorSnapshot(inputs);
-    }
+  private processors: ProcessorSnapshot[] = [];
 
+  build(inputs: MarkdownCompilerInputs): HastRoot {
     const { text } = inputs;
 
-    const { processor } = this.processor;
+    const { processor } = this.resolveProcessor(inputs);
 
     const mdast = processor.parse(text);
 
     return processor.runSync(mdast, text);
+  }
+
+  private resolveProcessor(inputs: MarkdownCompilerInputs): ProcessorSnapshot {
+    const { processors } = this;
+
+    const matchedIndex = processors.findIndex((snapshot) => isProcessorEqual(snapshot, inputs));
+
+    if (matchedIndex !== -1) {
+      const snapshot = processors[matchedIndex];
+
+      if (matchedIndex > 0) {
+        processors.splice(matchedIndex, 1);
+
+        processors.unshift(snapshot);
+      }
+
+      return snapshot;
+    }
+
+    const snapshot = createProcessorSnapshot(inputs);
+
+    processors.unshift(snapshot);
+
+    if (processors.length > MAX_CACHED_PROCESSORS) {
+      processors.pop();
+    }
+
+    return snapshot;
   }
 }

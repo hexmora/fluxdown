@@ -1,3 +1,4 @@
+export * from './block-pipelines';
 export * from './chunker-config';
 export * from './mapper-pluggables';
 export * from './raw-patches';

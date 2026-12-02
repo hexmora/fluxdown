@@ -14,6 +14,10 @@ type HastProcessor = Processor<MdastRoot, MdastRoot, HastRoot, undefined, undefi
 type ProcessorPlugin = IRemarkPlugin | IRehypePlugin;
 
 export interface ProcessorSnapshot {
+  remarksRef?: IRemarkPlugin[];
+
+  rehypesRef?: IRehypePlugin[];
+
   remarks: object[];
 
   rehypes: object[];
@@ -66,24 +70,37 @@ const isAttachersEqual = (snapshots: object[], plugins: ProcessorPlugin[]): bool
 
 export const isProcessorEqual = (
   snapshot: ProcessorSnapshot,
-  { remarks = [], rehypes = [], idPrefix }: MarkdownCompilerInputs,
+  { remarks, rehypes, idPrefix }: MarkdownCompilerInputs,
 ): boolean => {
+  if (snapshot.idPrefix !== idPrefix) {
+    return false;
+  }
+
+  if (snapshot.remarksRef === remarks && snapshot.rehypesRef === rehypes) {
+    return true;
+  }
+
   return (
-    snapshot.idPrefix === idPrefix &&
-    isAttachersEqual(snapshot.remarks, remarks) &&
-    isAttachersEqual(snapshot.rehypes, rehypes)
+    isAttachersEqual(snapshot.remarks, remarks ?? []) &&
+    isAttachersEqual(snapshot.rehypes, rehypes ?? [])
   );
 };
 
 export const createProcessorSnapshot = ({
-  remarks = [],
-  rehypes = [],
+  remarks,
+  rehypes,
   idPrefix,
 }: MarkdownCompilerInputs): ProcessorSnapshot => {
+  const remarkList = remarks ?? [];
+
+  const rehypeList = rehypes ?? [];
+
   return {
-    remarks: remarks.map(getAttacher),
-    rehypes: rehypes.map(getAttacher),
+    remarksRef: remarks,
+    rehypesRef: rehypes,
+    remarks: remarkList.map(getAttacher),
+    rehypes: rehypeList.map(getAttacher),
     idPrefix,
-    processor: getHastProcessor({ remarks, rehypes, idPrefix }).freeze(),
+    processor: getHastProcessor({ remarks: remarkList, rehypes: rehypeList, idPrefix }).freeze(),
   };
 };
