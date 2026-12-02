@@ -2,7 +2,7 @@ import type { Root as HastRoot } from 'hast';
 import type { Plugin } from 'unified';
 
 import { type IBasePluginConfig, type IPluggableConfig, PluginPriority } from '@fluxdown/types';
-import { cloneDeep } from 'lodash-es';
+import { cloneDeep } from '@fluxdown/utils';
 import rehypeSanitize from 'rehype-sanitize';
 
 import type { SanitizerRehypePluginConfig } from './type';

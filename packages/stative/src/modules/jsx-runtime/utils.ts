@@ -1,4 +1,4 @@
-import { markStateClosureDescriptor } from '../__internal__';
+import { has, isUndefined, markStateClosureDescriptor } from '../__internal__';
 import { Fragment } from './main';
 
 export type RuntimeProps = Readonly<Record<string, unknown>>;
@@ -14,10 +14,7 @@ export const createDescriptorElement = (
     throw new TypeError('Descriptor JSX fragments are not supported.');
   }
 
-  const descriptorProps =
-    key === undefined || Object.prototype.hasOwnProperty.call(props, 'key')
-      ? props
-      : { ...props, key };
+  const descriptorProps = isUndefined(key) || has(props, 'key') ? props : { ...props, key };
 
   return markStateClosureDescriptor([Factory, descriptorProps]);
 };

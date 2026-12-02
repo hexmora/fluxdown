@@ -1,5 +1,5 @@
+import { has } from '@fluxdown/utils';
 import { characterEntities } from 'character-entities';
-import { has } from 'lodash-es';
 
 const CHARACTER_ESCAPE_OR_REFERENCE =
   /\\([!-/:-@[-`{-~])|&(#(?:\d{1,7}|x[\da-f]{1,6})|[\da-z]{1,31});/gi;

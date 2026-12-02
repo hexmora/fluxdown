@@ -12,7 +12,7 @@ import type {
   TokenType,
 } from 'micromark-util-types';
 
-import { isUndefined, last } from 'lodash-es';
+import { isUndefined, last } from '@fluxdown/utils';
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character';
 
 declare module 'micromark-util-types' {

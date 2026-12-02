@@ -1,7 +1,6 @@
 import type { Mapper, MapperPluggable } from '@fluxdown/core';
 
-import { assert } from '@fluxdown/utils';
-import { defaults, isArray, isObjectLike, isString } from 'lodash-es';
+import { assert, defaults, isArray, isObjectLike, isString } from '@fluxdown/utils';
 
 import type { EffectItem, StreamingConfig } from '../type';
 

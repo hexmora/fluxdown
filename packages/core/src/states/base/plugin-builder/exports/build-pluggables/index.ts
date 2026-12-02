@@ -1,7 +1,6 @@
 import type { IPluggable, IPluginWithConfig } from '@fluxdown/types';
 
-import { assert } from '@fluxdown/utils';
-import { first } from 'lodash-es';
+import { assert, first } from '@fluxdown/utils';
 
 import { buildPlugin } from './utils';
 

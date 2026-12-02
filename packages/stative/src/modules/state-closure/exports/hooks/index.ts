@@ -1,4 +1,3 @@
-import { forEach } from 'lodash-es';
 import { shallowEqual } from 'shallow-equal';
 
 import type { DestructibleTarget } from '../../../destructible';
@@ -22,7 +21,7 @@ import type {
 } from '../render';
 import type { StateClosureRef } from './type';
 
-import { getReadableClosureScope, ownReadableClosure } from '../../../__internal__';
+import { forEach, getReadableClosureScope, ownReadableClosure } from '../../../__internal__';
 import {
   FactoryReadableClosure,
   flattenClosure,

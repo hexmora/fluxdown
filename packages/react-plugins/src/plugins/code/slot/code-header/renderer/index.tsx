@@ -1,5 +1,5 @@
+import { isFunction } from '@fluxdown/utils';
 import cn from 'classnames';
-import { isFunction } from 'lodash-es';
 
 import {
   type CodeHeaderAction,

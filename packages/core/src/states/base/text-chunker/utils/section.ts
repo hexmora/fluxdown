@@ -1,4 +1,4 @@
-import { isEqual } from 'lodash-es';
+import { isEqual } from '@fluxdown/utils';
 
 import type { IBlockSection } from '../type';
 

@@ -7,8 +7,7 @@ import type {
   TickerType,
 } from '@fluxdown/core-plugins/plugins/mapper/smooth';
 
-import { assert, defaultsBy, isEnableRAF } from '@fluxdown/utils';
-import { isBoolean, isString } from 'lodash-es';
+import { assert, defaultsBy, isBoolean, isEnableRAF, isString } from '@fluxdown/utils';
 
 import type { BaseBuildConfig, SmoothConfig, StreamingConfig } from '../type';
 

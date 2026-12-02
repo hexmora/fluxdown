@@ -1,4 +1,4 @@
-import { isEqual, pick } from 'lodash-es';
+import { isEqual, pick } from '@fluxdown/utils';
 import { memoReturns } from 'stative';
 
 import type { TextChunkerConfig } from '../../../base';

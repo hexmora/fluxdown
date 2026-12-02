@@ -1,7 +1,16 @@
 import type { CSSProperties } from 'react';
 
 import { PREFIX } from '@fluxdown/react-plugins/base';
-import { forOwn, isArray, isObject, isString, merge, replace, toLower, toString } from 'lodash-es';
+import {
+  forOwn,
+  isArray,
+  isObject,
+  isString,
+  merge,
+  replace,
+  toLower,
+  toString,
+} from '@fluxdown/utils';
 
 import type { PartialThemeConfig, PresetKeys, Theme, ThemeConfig, ThemeTokens } from '../types';
 

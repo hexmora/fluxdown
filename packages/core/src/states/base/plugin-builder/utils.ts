@@ -1,4 +1,4 @@
-import { isArray, isObject } from 'lodash-es';
+import { isArray, isObject } from '@fluxdown/utils';
 
 interface PrivateConfigComparison {
   private: boolean;

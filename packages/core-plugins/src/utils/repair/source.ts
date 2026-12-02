@@ -1,7 +1,7 @@
 import type { ProcessMdastRunnerParams } from '@fluxdown/mdast';
 import type { Parent, RootContent } from 'mdast';
 
-import { isArray, isEmpty, isString, keys, toPairs } from 'lodash-es';
+import { isArray, isEmpty, isString, keys, toPairs } from '@fluxdown/utils';
 
 import { decodeMarkdownString } from '../markdown-decode';
 import { isRepairNodeType } from './node';

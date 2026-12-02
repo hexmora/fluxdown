@@ -11,7 +11,7 @@ import {
   isPlainObject,
   isString,
   sortBy,
-} from 'lodash-es';
+} from '@fluxdown/utils';
 
 import type { AnyPluggable, PluggableOf } from '../../type';
 

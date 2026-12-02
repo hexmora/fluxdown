@@ -10,7 +10,7 @@ import type {
 } from '@fluxdown/types';
 import type { Parent, RootContent } from 'mdast';
 
-import { noop } from 'lodash-es';
+import { noop } from '@fluxdown/utils';
 import { Destructible } from 'stative';
 
 export abstract class BaseRepairPlugin extends Destructible implements IRepairPlugin {

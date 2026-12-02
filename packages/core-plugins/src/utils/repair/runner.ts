@@ -8,7 +8,7 @@ import {
   type ProcessMdastRunnerParams,
 } from '@fluxdown/mdast';
 import { PluginPriority } from '@fluxdown/types';
-import { isFunction } from 'lodash-es';
+import { isFunction } from '@fluxdown/utils';
 
 import { RepairSourceTracker } from './source';
 

@@ -1,6 +1,6 @@
 import type { Element, ElementContent } from 'hast';
 
-import { toNumber } from 'lodash-es';
+import { toNumber } from '@fluxdown/utils';
 
 import { HEADING_LEVELS } from './consts';
 

@@ -1,6 +1,6 @@
 import type { Element, ElementContent, Root as HastRoot, RootContent } from 'hast';
 
-import { ceil, floor, isArray, isNaN, max } from 'lodash-es';
+import { ceil, floor, isArray, isNaN, max } from '@fluxdown/utils';
 
 import type { TextContent } from './text';
 

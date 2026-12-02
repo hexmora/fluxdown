@@ -1,7 +1,8 @@
-import { isFunction } from 'lodash-es';
 import { UnsubscriptionError } from 'rxjs';
 
 import type { DestroyableLike } from '../state';
+
+import { isFunction } from '../utils';
 
 type Cleanup = () => void;
 

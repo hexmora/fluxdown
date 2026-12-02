@@ -1,7 +1,7 @@
 import type { IBlockMeta } from '@fluxdown/types';
 import type { StateMapper } from 'stative';
 
-import { eq, isEqual } from 'lodash-es';
+import { eq, isEqual } from '@fluxdown/utils';
 
 import type { BlockCompilerConfig, BlockCompilerItem, BlockRemarksConfig } from '../../type';
 

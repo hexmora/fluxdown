@@ -1,5 +1,3 @@
-import { isFunction, isObject } from 'lodash-es';
-
 import type {
   FixedStateValueLike,
   IReactiveState,
@@ -7,6 +5,8 @@ import type {
   NativeStateLike,
   StateClosureLike,
 } from './type';
+
+import { isFunction, isObject } from '../utils';
 
 export const isReactiveStateLike = <T = unknown>(value: unknown): value is IReactiveState<T> =>
   isObject(value) &&

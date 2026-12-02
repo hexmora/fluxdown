@@ -1,4 +1,4 @@
-import { last, sumBy } from 'lodash-es';
+import { last, sumBy } from '@fluxdown/utils';
 import { shallowEqual } from 'shallow-equal';
 import { once, ReactiveState, useClearable, useMap, useSwitchMap } from 'stative';
 

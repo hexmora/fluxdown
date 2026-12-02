@@ -2,7 +2,7 @@ import type { RepairPluginRunner, RepairPluginSystemConfig } from '@fluxdown/typ
 import type { Html } from 'mdast';
 
 import { type IPluggableConfig, PluginPriority } from '@fluxdown/types';
-import { nth } from 'lodash-es';
+import { nth } from '@fluxdown/utils';
 
 import { BaseRepairPlugin } from '../base';
 import { RepairPluginKeys } from '../keys';

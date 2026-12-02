@@ -3,7 +3,7 @@ import type { ListItem, Nodes, Parent, Root, RootContent, Text } from 'mdast';
 import type { Point, Position, Node as UnistNode } from 'unist';
 
 import { isMdastParent } from '@fluxdown/mdast';
-import { first, isArray, isSafeInteger, last } from 'lodash-es';
+import { first, isArray, isSafeInteger, last } from '@fluxdown/utils';
 
 import type { ParserPatch, ParserPatchProperties } from '../../../typings';
 import type {

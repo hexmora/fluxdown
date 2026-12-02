@@ -1,6 +1,6 @@
 import type { Element, Node } from 'hast';
 
-import { isUndefined } from 'lodash-es';
+import { isUndefined } from '@fluxdown/utils';
 
 export const isHastElement = (node?: Node, tagName?: string): node is Element =>
   Boolean(node) &&

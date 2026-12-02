@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-import { isEqual, isString } from 'lodash-es';
+import { isEqual, isString } from '@fluxdown/utils';
 import { useRef } from 'react';
 
 import type { Theme } from '../types';

@@ -1,6 +1,6 @@
 import type { IReactiveState } from 'stative';
 
-import { stubFalse } from 'lodash-es';
+import { stubFalse } from '@fluxdown/utils';
 import { mapState } from 'stative';
 
 import type { HastRoot } from '../../../typings';

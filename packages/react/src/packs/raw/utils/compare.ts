@@ -1,7 +1,7 @@
 import type { PartialBy } from '@fluxdown/utils';
 
 import { isPropsEqual as isBasePropsEqual } from '@fluxdown/react-base';
-import { isEqual } from 'lodash-es';
+import { isEqual } from '@fluxdown/utils';
 import { shallowEqual } from 'shallow-equal';
 
 import type { FluxdownRawProps } from '../type';

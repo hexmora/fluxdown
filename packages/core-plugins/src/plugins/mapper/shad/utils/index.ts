@@ -1,7 +1,7 @@
 import type { Element, ElementContent, Root as HastRoot, RootContent } from 'hast';
 
 import { sizeOfHast } from '@fluxdown/hast';
-import { clamp, floor } from 'lodash-es';
+import { clamp, floor } from '@fluxdown/utils';
 
 import { SHAD_DATA_ATTR, SHAD_HOST_VALUE, SHAD_TAG_NAME } from './consts';
 import { splitChildren } from './partition';

@@ -1,12 +1,11 @@
 import type { Observer } from 'rxjs';
 
-import { isArray } from 'lodash-es';
 import { UnsubscriptionError } from 'rxjs';
 
 import type { Distinctor, StateInputValue, StateMapper, StateValues } from '../../type';
 import type { Input } from './utils';
 
-import { observeState, StateNode } from '../../../__internal__';
+import { isArray, observeState, StateNode } from '../../../__internal__';
 import { ReactiveState } from '../../main';
 import { createInput, isInputValuesEqual, readInputValues, toSources } from './utils';
 

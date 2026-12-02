@@ -1,7 +1,6 @@
 import type { Parent, RootContent } from 'mdast';
 
-import { assert } from '@fluxdown/utils';
-import { castArray, first, last } from 'lodash-es';
+import { assert, castArray, first, last } from '@fluxdown/utils';
 
 import type { ProcessMdastParams } from './type';
 import type { ProcessFrame } from './utils';

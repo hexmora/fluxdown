@@ -1,7 +1,6 @@
 import type { IRangeState } from '@fluxdown/types';
 
-import { compute } from '@fluxdown/utils';
-import { isUndefined } from 'lodash-es';
+import { compute, isUndefined } from '@fluxdown/utils';
 import { BaseStateClosure } from 'stative';
 
 export class Range extends BaseStateClosure<IRangeState | null> {

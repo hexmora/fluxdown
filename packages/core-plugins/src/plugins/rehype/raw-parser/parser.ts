@@ -1,7 +1,7 @@
 import type { Comment, Element, Nodes, Properties, Root, RootContent, Text } from 'hast';
 
+import { has, isArray, isUndefined, last } from '@fluxdown/utils';
 import { characterEntities } from 'character-entities';
-import { has, isArray, isUndefined, last } from 'lodash-es';
 import { find, html, normalize, type Schema, svg } from 'property-information';
 
 export interface RawParserOptions {

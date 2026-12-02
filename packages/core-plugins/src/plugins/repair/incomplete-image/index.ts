@@ -2,7 +2,7 @@ import type { RepairPluginRunner, RepairPluginSystemConfig } from '@fluxdown/typ
 import type { PhrasingContent } from 'mdast';
 
 import { type IPluggableConfig, PluginPriority } from '@fluxdown/types';
-import { last } from 'lodash-es';
+import { last } from '@fluxdown/utils';
 
 import {
   isCompleteRepairPhrasingParent,

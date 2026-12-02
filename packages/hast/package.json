@@ -57,13 +57,14 @@
     "prepack": "tsx ../../scripts/check-package.ts --source"
   },
   "dependencies": {
-    "@types/hast": "catalog:",
-    "lodash-es": "catalog:"
+    "@fluxdown/utils": "workspace:^",
+    "@types/hast": "catalog:"
   },
   "devDependencies": {
     "@rslib/core": "catalog:",
     "@types/lodash-es": "catalog:",
     "@types/node": "catalog:",
+    "lodash-es": "catalog:",
     "oxlint": "catalog:",
     "typescript": "catalog:"
   },

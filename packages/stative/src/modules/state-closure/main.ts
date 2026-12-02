@@ -1,4 +1,3 @@
-import { isArray, isPlainObject, mapValues, values } from 'lodash-es';
 import { shallowEqual } from 'shallow-equal';
 
 import type { DestructibleTarget } from '../destructible';
@@ -33,13 +32,17 @@ import {
   DescriptorContext,
   detachWithDescriptorScope,
   getReadableClosureScope,
+  isArray,
   isNativeStateLike,
+  isPlainObject,
   isReactiveStateLike,
+  mapValues,
   observeState,
   ownReadableClosure,
   releaseReadableClosure,
   StateContext,
   StateNode,
+  values,
 } from '../__internal__';
 import { clearByTarget, Destructible } from '../destructible';
 import { MutableState } from '../mutable-state';

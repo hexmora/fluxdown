@@ -97,7 +97,6 @@
     "@fluxdown/react-plugins": "workspace:^",
     "@fluxdown/utils": "workspace:^",
     "classnames": "catalog:",
-    "lodash-es": "catalog:",
     "shallow-equal": "catalog:"
   },
   "devDependencies": {
@@ -116,6 +115,7 @@
     "@types/react-dom": "catalog:",
     "expect-type": "catalog:",
     "less": "catalog:",
+    "lodash-es": "catalog:",
     "oxlint": "catalog:",
     "react-use": "catalog:",
     "sass": "catalog:",

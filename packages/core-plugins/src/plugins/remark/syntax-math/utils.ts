@@ -1,7 +1,7 @@
 import type { Break, Data, Delete, Emphasis, Parent, Root, RootContent, Strong, Text } from 'mdast';
 import type { InlineMath } from 'mdast-util-math';
 
-import { findLast } from 'lodash-es';
+import { findLast } from '@fluxdown/utils';
 
 import { decodeMarkdownText } from '../../../utils';
 import {

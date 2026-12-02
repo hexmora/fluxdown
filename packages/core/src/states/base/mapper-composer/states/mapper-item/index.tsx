@@ -3,7 +3,7 @@
 import type { IBlockState } from '@fluxdown/types';
 import type { JSXDescriptor } from 'stative';
 
-import { first, isArray, tail } from 'lodash-es';
+import { first, isArray, tail } from '@fluxdown/utils';
 import { once, useMap } from 'stative';
 
 import type { HastRoot } from '../../../../../typings';

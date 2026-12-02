@@ -1,7 +1,7 @@
 import type { IPluginItem } from '@fluxdown/react-base-plugins/typings';
 
 import { filterDisabledBy, toPluginList } from '@fluxdown/react-base-plugins/base';
-import { castArray } from 'lodash-es';
+import { castArray } from '@fluxdown/utils';
 import { useMemo } from 'react';
 
 import { EL } from '../consts';

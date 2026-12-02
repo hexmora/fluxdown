@@ -1,4 +1,4 @@
-import { isError } from 'lodash-es';
+import { isError } from './guards';
 
 class AssertError extends Error {
   name = 'assert_error';

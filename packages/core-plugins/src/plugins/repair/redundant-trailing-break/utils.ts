@@ -1,6 +1,6 @@
 import type { Parent, RootContent, Text } from 'mdast';
 
-import { isEmpty } from 'lodash-es';
+import { isEmpty } from '@fluxdown/utils';
 
 export const INLINE_PARENT_TYPES: string[] = [
   'delete',

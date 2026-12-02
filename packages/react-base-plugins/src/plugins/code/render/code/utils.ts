@@ -1,7 +1,7 @@
 import type { Element } from 'hast';
 
 import { isSuffixNode } from '@fluxdown/core-plugins/plugins/mapper/suffix';
-import { isString } from 'lodash-es';
+import { isString } from '@fluxdown/utils';
 
 import { getStringProperty, getTextContent, isElementWithTag } from '../../../../base';
 

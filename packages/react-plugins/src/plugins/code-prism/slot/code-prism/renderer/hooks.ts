@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { isNil } from 'lodash-es';
+import { isNil } from '@fluxdown/utils';
 import { useEffect, useState } from 'react';
 
 interface HighlightedCode {

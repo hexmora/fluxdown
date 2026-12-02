@@ -1,6 +1,6 @@
 import type { IRawPatchItem } from '@fluxdown/types';
 
-import { isEqual } from 'lodash-es';
+import { isEqual } from '@fluxdown/utils';
 
 import type { IRenderPatchItem } from '../../externals';
 import type { IPatchItem } from './type';

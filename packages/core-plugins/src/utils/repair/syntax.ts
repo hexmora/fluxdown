@@ -13,7 +13,7 @@ import type {
   Text,
 } from 'mdast';
 
-import { isEmpty, isString } from 'lodash-es';
+import { isEmpty, isString } from '@fluxdown/utils';
 
 import { decodeMarkdownString } from '../markdown-decode';
 
