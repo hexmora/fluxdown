@@ -1,6 +1,6 @@
 {
   "name": "@fluxdown/mdast",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "description": "Markdown AST traversal helpers for Fluxdown packages.",
   "keywords": [
     "llm",

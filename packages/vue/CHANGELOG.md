@@ -1,5 +1,15 @@
 # @fluxdown/vue
 
+## 0.3.2
+
+### Patch Changes
+
+- Updated dependencies [feae5bf]
+  - @fluxdown/utils@0.8.0
+  - @fluxdown/vue-base@0.2.2
+  - @fluxdown/vue-base-plugins@0.2.2
+  - @fluxdown/vue-plugins@0.3.2
+
 ## 0.3.1
 
 ### Patch Changes
