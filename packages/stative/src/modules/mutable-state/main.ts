@@ -7,14 +7,12 @@ export class MutableState<T> extends ReactiveState<T> implements IMutableState<T
   static override of<T>(value: T): MutableState<T> {
     return new MutableState({
       initial: value,
+      emitter: noop,
     });
   }
 
-  constructor({ emitter = noop, ...params }: MutableStateParams<T>) {
-    super({
-      ...params,
-      emitter,
-    });
+  constructor(params: MutableStateParams<T>) {
+    super(params.emitter ? params : { ...params, emitter: noop });
   }
 
   next(value: T) {

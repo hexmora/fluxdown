@@ -1,5 +1,6 @@
 import { shallowEqual } from 'shallow-equal';
 
+import type { ClosureContext } from '../__internal__';
 import type { DestructibleTarget } from '../destructible';
 import type {
   Distinctor,
@@ -31,9 +32,11 @@ import {
   clearWithDescriptorScope,
   DescriptorContext,
   detachWithDescriptorScope,
+  forOwn,
   getReadableClosureScope,
   isArray,
   isNativeStateLike,
+  isNil,
   isPlainObject,
   isReactiveStateLike,
   mapValues,
@@ -42,7 +45,6 @@ import {
   releaseReadableClosure,
   StateContext,
   StateNode,
-  values,
 } from '../__internal__';
 import { clearByTarget, Destructible } from '../destructible';
 import { MutableState } from '../mutable-state';
@@ -130,6 +132,8 @@ export abstract class BaseStateClosure<T, TInputs = void>
   extends Destructible
   implements IReadableClosure<T>
 {
+  __closureContext: ClosureContext | null = null;
+
   private _value: IReactiveState<T> | null = null;
 
   /** Custom writable closures retain a mutable output; internal graphs can own or borrow it. */
@@ -153,19 +157,22 @@ export abstract class BaseStateClosure<T, TInputs = void>
     getReadableClosureScope(this);
 
     // Descriptor inputs are already owned; rescanning would also capture D-wrapped values.
-    if (scope) {
+    if (scope || isNil(inputs)) {
       return;
     }
 
-    const inputValues =
-      isPlainObject(inputs) && !isReactiveStateLike(inputs) && !isReadableClosure(inputs)
-        ? values(inputs)
-        : [inputs];
+    if (isReadableClosure(inputs)) {
+      this.own(inputs);
 
-    for (const input of inputValues) {
-      if (isReadableClosure(input)) {
-        this.own(input);
-      }
+      return;
+    }
+
+    if (isPlainObject(inputs) && !isReactiveStateLike(inputs)) {
+      forOwn(inputs, (input) => {
+        if (isReadableClosure(input)) {
+          this.own(input);
+        }
+      });
     }
   }
 

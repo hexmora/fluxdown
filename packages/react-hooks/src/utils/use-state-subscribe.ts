@@ -1,6 +1,7 @@
 import type { IReactiveState } from 'stative';
 
 import { useCallback } from 'react';
+import { observeState } from 'stative';
 
 import { notifyStoreChange } from './store-changes';
 
@@ -15,7 +16,7 @@ export const useStateSubscribe = <T>(state: IReactiveState<T>) =>
         }
       };
 
-      const subscription = state.subscribe(() => {
+      const subscription = observeState(state, () => {
         if (!active) {
           return;
         }

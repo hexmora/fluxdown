@@ -1,4 +1,4 @@
-import { noop } from '../utils';
+import { has, noop } from '../utils';
 import { StateBatch } from './batch';
 import { StateContext } from './context';
 import { StateLinks } from './links';
@@ -10,11 +10,21 @@ type DependencyFrame = {
   dependencies: MapIterator<StateLinks<StateNode>>;
 };
 
+type StateNodeCarrier = {
+  __stateNode?: StateNode | null;
+};
+
 /** Dependencies describe notification order; dirty nodes are pulled before publication. */
 export class StateNode {
   private static readonly nodes = /*#__PURE__*/ new WeakMap<object, StateNode>();
 
   static get(state: object): StateNode {
+    if (has(state, '__stateNode')) {
+      const carrier = state as StateNodeCarrier;
+
+      return (carrier.__stateNode ??= new StateNode());
+    }
+
     let node = this.nodes.get(state);
 
     if (!node) {
@@ -27,16 +37,34 @@ export class StateNode {
   }
 
   static peek(state: object): StateNode | undefined {
+    if (has(state, '__stateNode')) {
+      return (state as StateNodeCarrier).__stateNode ?? undefined;
+    }
+
     return this.nodes.get(state);
   }
 
   /** Transparent lifetime views share their source's publication order. */
   static alias(state: object, source: object) {
-    this.nodes.set(state, this.get(source));
+    const target = this.get(source);
+
+    if (has(state, '__stateNode')) {
+      (state as StateNodeCarrier).__stateNode = target;
+
+      return;
+    }
+
+    this.nodes.set(state, target);
   }
 
   /** Frozen borrowed views must not retain their source's live dependency graph. */
   static clearAlias(state: object) {
+    if (has(state, '__stateNode')) {
+      (state as StateNodeCarrier).__stateNode = null;
+
+      return;
+    }
+
     this.nodes.delete(state);
   }
 
@@ -80,6 +108,10 @@ export class StateNode {
     }
 
     this.dirty = true;
+
+    if (this.links.targets.size === 0) {
+      return;
+    }
 
     const pending: StateNode[] = [this];
 
@@ -180,6 +212,22 @@ export class StateNode {
   settle() {
     if (!this.needsSettle()) {
       return;
+    }
+
+    if (this.links.sources.size === 0) {
+      this.settling = true;
+
+      try {
+        while (this.dirty && this.links.sources.size === 0) {
+          this.publish();
+        }
+
+        if (!this.dirty) {
+          return;
+        }
+      } finally {
+        this.settling = false;
+      }
     }
 
     const stack = [this.enter()];
