@@ -1,5 +1,13 @@
 # @fluxdown/react-native-plugins
 
+## 0.2.5
+
+### Patch Changes
+
+- Updated dependencies [2c8ac6e]
+  - @fluxdown/types@0.12.0
+  - @fluxdown/react-base-plugins@0.11.5
+
 ## 0.2.4
 
 ### Patch Changes

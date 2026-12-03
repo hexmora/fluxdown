@@ -1,5 +1,14 @@
 # @fluxdown/react-plugins
 
+## 0.12.5
+
+### Patch Changes
+
+- Updated dependencies [2c8ac6e]
+  - @fluxdown/types@0.12.0
+  - @fluxdown/core-plugins@0.14.2
+  - @fluxdown/react-base-plugins@0.11.5
+
 ## 0.12.4
 
 ### Patch Changes

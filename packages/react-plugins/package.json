@@ -1,6 +1,6 @@
 {
   "name": "@fluxdown/react-plugins",
-  "version": "0.12.4",
+  "version": "0.12.5",
   "description": "React DOM render slots and plugin presets for Fluxdown.",
   "keywords": [
     "hast",
