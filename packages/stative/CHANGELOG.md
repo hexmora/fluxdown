@@ -1,5 +1,11 @@
 # stative
 
+## 2.3.1
+
+### Patch Changes
+
+- 4ef1797: Publish the `useShared` hook (previously versioned in `2.3.0`, whose npm publication was skipped).
+
 ## 2.3.0
 
 ### Minor Changes

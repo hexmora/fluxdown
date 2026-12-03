@@ -1,5 +1,19 @@
 # fluxdown
 
+## 0.14.6
+
+### Patch Changes
+
+- 2c8ac6e: Add a `chunk` toggle to `CompilerConfig` (defaulting to `true` in renderer build presets) so non-streaming documents can opt out of block splitting, and optimize partial theme override style resolution in `fluxdown`:
+
+  - `@fluxdown/types`, `@fluxdown/core`, renderer presets: add required `chunk: boolean` to `CompilerConfig` / `TextChunkerConfig`, default `chunk: true` alongside the other build config defaults in every renderer preset, and support `build.chunk = false` in `TextChunker` with lazy `LexerChunker` initialization and dynamic toggling back to chunked mode.
+  - `fluxdown`: apply partial theme token overrides directly on top of precomputed `PRESET_STYLES` via `mapThemeOverridesToStyles` without deep-merging the full preset tree, and short-circuit `useThemeStyles` on identical theme references.
+
+- Updated dependencies [2c8ac6e]
+  - @fluxdown/react-base@0.14.5
+  - @fluxdown/react-base-plugins@0.11.5
+  - @fluxdown/react-plugins@0.12.5
+
 ## 0.14.5
 
 ### Patch Changes

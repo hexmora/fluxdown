@@ -1,5 +1,16 @@
 # @fluxdown/react-presets
 
+## 0.11.5
+
+### Patch Changes
+
+- Updated dependencies [2c8ac6e]
+- Updated dependencies [4ef1797]
+  - @fluxdown/types@0.12.0
+  - @fluxdown/core@0.14.0
+  - @fluxdown/core-plugins@0.14.2
+  - stative@2.3.1
+
 ## 0.11.4
 
 ### Patch Changes
