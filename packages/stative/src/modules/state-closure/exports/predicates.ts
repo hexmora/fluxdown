@@ -1,8 +1,6 @@
-import { isFunction, isObject } from 'lodash-es';
-
 import type { IReadableClosure } from '../type';
 
-import { isReactiveStateLike } from '../../__internal__';
+import { isFunction, isObject, isReactiveStateLike } from '../../__internal__';
 
 export const isReadableClosure = <T = unknown>(value: unknown): value is IReadableClosure<T> => {
   return (

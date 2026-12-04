@@ -1,5 +1,22 @@
 # @fluxdown/taro-plugins
 
+## 0.1.5
+
+### Patch Changes
+
+- Updated dependencies [2c8ac6e]
+  - @fluxdown/types@0.12.0
+  - @fluxdown/react-base-plugins@0.11.5
+
+## 0.1.4
+
+### Patch Changes
+
+- Updated dependencies [feae5bf]
+  - @fluxdown/react-base-plugins@0.11.4
+  - @fluxdown/utils@0.8.0
+  - @fluxdown/types@0.11.1
+
 ## 0.1.3
 
 ### Patch Changes

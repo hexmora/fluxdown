@@ -2,7 +2,7 @@ import type { HastProjection } from '@fluxdown/hast';
 import type { RootContent } from 'hast';
 
 import { createHastProjection, getTextUnits, sizeOfHast } from '@fluxdown/hast';
-import { isEqual } from 'lodash-es';
+import { isEqual } from '@fluxdown/utils';
 
 import type { HastRoot } from '../../../typings';
 

@@ -2,14 +2,13 @@ import type { Root as HastRoot } from 'hast';
 import type { Plugin } from 'unified';
 
 import { type IBasePluginConfig, type IPluggableConfig, PluginPriority } from '@fluxdown/types';
-import { cloneDeep } from 'lodash-es';
-import rehypeRaw, { type Options } from 'rehype-raw';
 
 import { BaseRehypePlugin } from '../base';
 import { RehypePluginKeys } from '../keys';
+import { buildRawHast, inspectRawNodes, normalizeHastTree, type RawParserOptions } from './parser';
 import { getRawParserOptions, unwrapRepairText, wrapRepairText } from './utils';
 
-export type RawParserRehypePluginConfig = Options;
+export type RawParserRehypePluginConfig = RawParserOptions;
 
 declare global {
   interface RehypeConfigs {
@@ -31,12 +30,29 @@ export class RawParserRehypePlugin extends BaseRehypePlugin {
   constructor(config?: RawParserRehypePluginConfig) {
     super();
 
-    this.innerConfig = cloneDeep(config);
+    this.innerConfig = config
+      ? {
+          ...config,
+          passThrough: config.passThrough ? [...config.passThrough] : config.passThrough,
+        }
+      : undefined;
 
     this.plugin = () => {
-      const parse = rehypeRaw(getRawParserOptions(this.innerConfig));
+      const options = getRawParserOptions(this.innerConfig);
 
-      return (tree, file) => unwrapRepairText(parse(wrapRepairText(tree), file));
+      const passThroughSet = new Set(options.passThrough ?? []);
+
+      return (tree) => {
+        const { hasRaw, needsNormalize } = inspectRawNodes(tree, passThroughSet);
+
+        if (!hasRaw) {
+          return needsNormalize ? normalizeHastTree(tree) : tree;
+        }
+
+        return unwrapRepairText(
+          buildRawHast({ tree: wrapRepairText(tree), options, passThroughSet }),
+        );
+      };
     };
   }
 }

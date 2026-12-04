@@ -1,6 +1,6 @@
 import type { Text } from 'mdast';
 
-import { nth } from 'lodash-es';
+import { nth } from '@fluxdown/utils';
 
 import { getRepairSourceOffset } from '../../../utils';
 

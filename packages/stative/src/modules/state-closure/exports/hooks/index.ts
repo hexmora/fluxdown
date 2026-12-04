@@ -1,4 +1,3 @@
-import { forEach } from 'lodash-es';
 import { shallowEqual } from 'shallow-equal';
 
 import type { DestructibleTarget } from '../../../destructible';
@@ -22,7 +21,14 @@ import type {
 } from '../render';
 import type { StateClosureRef } from './type';
 
-import { getReadableClosureScope, ownReadableClosure } from '../../../__internal__';
+import {
+  assertDescriptorScope,
+  clearWithDescriptorScope,
+  detachWithDescriptorScope,
+  forEach,
+  getReadableClosureScope,
+  ownReadableClosure,
+} from '../../../__internal__';
 import {
   FactoryReadableClosure,
   flattenClosure,
@@ -171,6 +177,68 @@ export function useCreate<T>(source: StateClosureSource<T>): IReadableClosure<T>
     getReadableClosureScope(owner),
     isStateClosureDescriptor<T>(source) ? render<T>(source) : toClosure(source),
   );
+}
+
+/**
+ * Lazily pools shared state closures by key within the current once closure.
+ * Pooled closures are owned by their consumers and evicted once released.
+ */
+export function useShared<R extends StateClosureResultNode>(
+  factory: () => R,
+): () => IReadableClosure<StateClosureResultValue<R>>;
+export function useShared<R>(factory: () => StateClosureResult<R>): () => IReadableClosure<R>;
+export function useShared<K, R extends StateClosureResultNode>(
+  factory: (key: K) => R,
+): (key: K) => IReadableClosure<StateClosureResultValue<R>>;
+export function useShared<K, R>(
+  factory: (key: K) => StateClosureResult<R>,
+): (key: K) => IReadableClosure<R>;
+export function useShared<K, R>(
+  factory: (key: K) => StateClosureResult<R>,
+): (key: K) => IReadableClosure<R> {
+  const { owner } = StateClosureHookRuntime.require('useShared', 'once');
+
+  const ownerScope = getReadableClosureScope(owner);
+
+  const pool = new Map<K, IReadableClosure<R>>();
+
+  const clearPool = () => {
+    pool.clear();
+  };
+
+  detachWithDescriptorScope(ownerScope, clearPool);
+
+  clearWithDescriptorScope(ownerScope, clearPool);
+
+  return (key: K) => {
+    assertDescriptorScope(ownerScope);
+
+    const existing = pool.get(key);
+
+    if (existing) {
+      return existing;
+    }
+
+    const closure = render<R>(StateClosureHookRuntime.run(null, () => factory(key)));
+
+    const closureScope = getReadableClosureScope(closure);
+
+    if (!closureScope.detached && !closureScope.destroyed) {
+      pool.set(key, closure);
+
+      const evict = () => {
+        if (pool.get(key) === closure) {
+          pool.delete(key);
+        }
+      };
+
+      detachWithDescriptorScope(closureScope, evict);
+
+      clearWithDescriptorScope(closureScope, evict);
+    }
+
+    return closure;
+  };
 }
 
 export const useDefaults = <T>(

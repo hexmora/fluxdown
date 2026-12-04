@@ -5,7 +5,7 @@ import { cloneDeep } from 'lodash-es';
 import { batch, type IReactiveState, MutableState, render, S } from 'stative';
 
 import { countStateObservers } from '../../../../../../../scripts/testing/state';
-import { type IBlockSection, TextChunker } from '../index';
+import { type IBlockSection, TextChunker, type TextChunkerConfig } from '../index';
 import { type ChunkedPatch, chunkPatchesByTexts } from '../utils';
 import { LexerChunker } from '../utils/chunker';
 
@@ -927,5 +927,58 @@ describe('TextChunker', () => {
     expect(countStateObservers(text)).toBe(1);
     expect(() => closure.destroy()).not.toThrow();
     expect(countStateObservers(text)).toBe(0);
+  });
+
+  test('bypasses block chunking when chunk is false and supports toggling back to chunked mode', () => {
+    const markdown = '# Heading\n\nParagraph\n\n- item\n';
+
+    const text = MutableState.of(markdown);
+
+    const patches = MutableState.of<IRawPatchItem[]>([{ key: 'para', range: [11, 20] }]);
+
+    const config = MutableState.of<TextChunkerConfig>({
+      chunk: false,
+      indentedCode: true,
+      setextHeading: true,
+      tex: true,
+    });
+
+    const closure = render(S([TextChunker, { config, text, patches }]));
+
+    expect(closure.value.value).toEqual([
+      { text: markdown, patches: [{ key: 'para', range: [11, 20] }] },
+    ]);
+
+    text.next('');
+
+    expect(closure.value.value).toEqual([]);
+
+    text.next(markdown);
+
+    expect(closure.value.value).toEqual([
+      { text: markdown, patches: [{ key: 'para', range: [11, 20] }] },
+    ]);
+
+    config.next({ chunk: true, indentedCode: true, setextHeading: true, tex: true });
+
+    expect(closure.value.value).toEqual([
+      { text: '# Heading\n\n', patches: [] },
+      { text: 'Paragraph\n\n', patches: [{ key: 'para', range: [0, 9] }] },
+      { text: '- item\n', patches: [] },
+    ]);
+
+    config.next({ chunk: false, indentedCode: true, setextHeading: true, tex: true });
+
+    expect(closure.value.value).toEqual([
+      { text: markdown, patches: [{ key: 'para', range: [11, 20] }] },
+    ]);
+
+    closure.destroy();
+
+    config.destroy();
+
+    text.destroy();
+
+    patches.destroy();
   });
 });

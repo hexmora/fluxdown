@@ -5,7 +5,7 @@
 import type { IBlockState } from '@fluxdown/types';
 
 import { PluginPriority } from '@fluxdown/types';
-import { first, isArray, sortBy } from 'lodash-es';
+import { first, isArray, sortBy } from '@fluxdown/utils';
 import { D, type IReadableClosure, once, useMap, useSwitchMap } from 'stative';
 
 import type { HastRoot } from '../../../typings';

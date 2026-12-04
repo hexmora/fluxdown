@@ -1,6 +1,6 @@
 {
   "name": "@fluxdown/utils",
-  "version": "0.7.3",
+  "version": "0.8.0",
   "description": "Shared utility helpers for Fluxdown packages.",
   "keywords": [
     "llm",
@@ -56,12 +56,8 @@
     "typecheck": "tsc --noEmit",
     "prepack": "tsx ../../scripts/check-package.ts --source"
   },
-  "dependencies": {
-    "lodash-es": "catalog:"
-  },
   "devDependencies": {
     "@rslib/core": "catalog:",
-    "@types/lodash-es": "catalog:",
     "@types/node": "catalog:",
     "expect-type": "catalog:",
     "oxlint": "catalog:",

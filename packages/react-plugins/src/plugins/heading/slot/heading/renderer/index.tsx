@@ -1,5 +1,5 @@
+import { isNumber } from '@fluxdown/utils';
 import cn from 'classnames';
-import { isNumber } from 'lodash-es';
 import { createElement } from 'react';
 
 import type { HeadingProps } from '../../../../../base';

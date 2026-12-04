@@ -8,7 +8,7 @@ import {
   PluginPriority,
   type RehypePluginContext,
 } from '@fluxdown/types';
-import { has, last } from 'lodash-es';
+import { has, last } from '@fluxdown/utils';
 
 import { BaseRehypePlugin } from '../base';
 import { RehypePluginKeys } from '../keys';

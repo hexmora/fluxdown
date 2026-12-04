@@ -1,5 +1,5 @@
 import { PRESET_MAPPER_PLUGINS } from '@fluxdown/core-plugins/presets/mapper';
-import { isArray } from 'lodash-es';
+import { isArray } from '@fluxdown/utils';
 import { memoReturns } from 'stative';
 
 import type { MapperPluggable } from '../../../base';

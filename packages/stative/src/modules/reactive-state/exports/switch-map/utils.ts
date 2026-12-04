@@ -1,10 +1,9 @@
-import { isArray } from 'lodash-es';
 import { shallowEqual } from 'shallow-equal';
 
 import type { StateSubscription } from '../../../__internal__';
 import type { IReactiveState, StateInputValue } from '../../type';
 
-import { isStateSourceLike } from '../../../__internal__';
+import { isArray, isStateSourceLike } from '../../../__internal__';
 import { toState } from '../operator';
 
 export type Input = {

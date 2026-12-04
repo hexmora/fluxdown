@@ -1,5 +1,28 @@
 # @fluxdown/types
 
+## 0.12.0
+
+### Minor Changes
+
+- 2c8ac6e: Add a `chunk` toggle to `CompilerConfig` (defaulting to `true` in renderer build presets) so non-streaming documents can opt out of block splitting, and optimize partial theme override style resolution in `fluxdown`:
+
+  - `@fluxdown/types`, `@fluxdown/core`, renderer presets: add required `chunk: boolean` to `CompilerConfig` / `TextChunkerConfig`, default `chunk: true` alongside the other build config defaults in every renderer preset, and support `build.chunk = false` in `TextChunker` with lazy `LexerChunker` initialization and dynamic toggling back to chunked mode.
+  - `fluxdown`: apply partial theme token overrides directly on top of precomputed `PRESET_STYLES` via `mapThemeOverridesToStyles` without deep-merging the full preset tree, and short-circuit `useThemeStyles` on identical theme references.
+
+### Patch Changes
+
+- Updated dependencies [4ef1797]
+  - stative@2.3.1
+
+## 0.11.1
+
+### Patch Changes
+
+- Updated dependencies [feae5bf]
+  - @fluxdown/mdast@0.7.4
+  - @fluxdown/utils@0.8.0
+  - stative@2.2.0
+
 ## 0.11.0
 
 ### Minor Changes

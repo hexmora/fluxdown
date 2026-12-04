@@ -1,7 +1,7 @@
 import type { IPatchItem } from '@fluxdown/core';
 import type { IRawPatchRange } from '@fluxdown/types';
 
-import { isNumber } from 'lodash-es';
+import { isNumber } from '@fluxdown/utils';
 
 const isPatchRangeEqual = (left: IRawPatchRange, right: IRawPatchRange): boolean => {
   return (

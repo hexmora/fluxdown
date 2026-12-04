@@ -1,10 +1,9 @@
-import { isFunction, isObjectLike } from 'lodash-es';
 import { shallowEqual } from 'shallow-equal';
 
 import type { OnceFunctionMetadata } from '../exports';
 import type { StateMapperComparers } from '../exports';
 
-import { isClass } from '../../__internal__';
+import { isClass, isFunction, isObjectLike } from '../../__internal__';
 import { isOnceFunction } from './once';
 
 // oxlint-disable typescript/no-explicit-any

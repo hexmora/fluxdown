@@ -5,7 +5,7 @@ import {
   SHAD_FADE_VALUE,
   SHAD_TAG_NAME,
 } from '@fluxdown/core-plugins/plugins/mapper/shad';
-import { toNumber } from 'lodash-es';
+import { toNumber } from '@fluxdown/utils';
 
 import { isElementWithTag } from '../../../../base';
 

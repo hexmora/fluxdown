@@ -1,6 +1,6 @@
 import type { Table } from 'mdast';
 
-import { max } from 'lodash-es';
+import { max } from '@fluxdown/utils';
 
 export const normalizeTableColumns = (table: Table) => {
   const width = max(table.children.map((row) => row.children.length)) ?? 0;

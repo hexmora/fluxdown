@@ -1,6 +1,5 @@
 import type { Subscription, TeardownLogic } from 'rxjs';
 
-import { isFunction, noop } from 'lodash-es';
 import { Observable, UnsubscriptionError } from 'rxjs';
 
 import type {
@@ -21,6 +20,8 @@ import type { PendingType } from './utils';
 import {
   hasNativeAccessors,
   hasNativeValueAccessor,
+  isFunction,
+  noop,
   StateBatch,
   StateContext,
   StateNode,
@@ -30,7 +31,7 @@ import { Destructible } from '../destructible';
 import { isFinalPendingType, StateEmitter } from './utils';
 
 export class ReactiveState<T> extends Destructible implements IReactiveState<T> {
-  private stateNode: StateNode | null = null;
+  __stateNode: StateNode | null = null;
 
   private observers: StateObservers<T> | null = null;
 
@@ -95,11 +96,11 @@ export class ReactiveState<T> extends Destructible implements IReactiveState<T> 
   }
 
   private get node() {
-    return (this.stateNode ??= StateNode.get(this));
+    return (this.__stateNode ??= new StateNode());
   }
 
   private get existingNode() {
-    return (this.stateNode ??= StateNode.peek(this) ?? null);
+    return this.__stateNode;
   }
 
   private flushPendingUpdate() {

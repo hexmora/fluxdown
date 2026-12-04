@@ -20,7 +20,6 @@ const config = packageConfig({
    * vfile external so their host-specific Node adapters are never bundled.
    */
   bundleDependencies: [
-    'mdast-util-from-markdown',
     'mdast-util-gfm-footnote',
     'mdast-util-gfm-strikethrough',
     'mdast-util-gfm-table',

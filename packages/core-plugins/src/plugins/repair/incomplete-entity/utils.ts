@@ -1,7 +1,7 @@
 import type { Text } from 'mdast';
 
+import { keys, sortBy, sortedIndex } from '@fluxdown/utils';
 import { characterEntities } from 'character-entities';
-import { keys, sortBy, sortedIndex } from 'lodash-es';
 
 import { isRepairMarker } from '../../../utils';
 

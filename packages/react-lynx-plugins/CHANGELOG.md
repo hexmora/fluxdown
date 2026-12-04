@@ -1,5 +1,28 @@
 # @fluxdown/lynx-plugins
 
+## 0.4.3
+
+### Patch Changes
+
+- Updated dependencies [2c8ac6e]
+- Updated dependencies [4ef1797]
+  - @fluxdown/types@0.12.0
+  - @fluxdown/core@0.14.0
+  - @fluxdown/core-plugins@0.14.2
+  - stative@2.3.1
+
+## 0.4.2
+
+### Patch Changes
+
+- Updated dependencies [feae5bf]
+  - @fluxdown/core-plugins@0.14.1
+  - @fluxdown/core@0.13.1
+  - @fluxdown/hast@0.7.3
+  - @fluxdown/utils@0.8.0
+  - stative@2.2.0
+  - @fluxdown/types@0.11.1
+
 ## 0.4.1
 
 ### Patch Changes

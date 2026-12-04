@@ -7,7 +7,7 @@ import {
   isPluginConfigEqual,
   toPluggable,
 } from '@fluxdown/core';
-import { castArray, differenceBy, every, isArray } from 'lodash-es';
+import { castArray, differenceBy, every, isArray } from '@fluxdown/utils';
 
 import type { IPluginItem, PluginConfigs } from '../../typings';
 

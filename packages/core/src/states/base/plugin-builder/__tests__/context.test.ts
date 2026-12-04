@@ -107,6 +107,7 @@ describe('static pluggable hooks', () => {
         footnote: false,
         indentedCode: false,
         setextHeading: false,
+        chunk: true,
         patches: [],
       },
       remarks: [],

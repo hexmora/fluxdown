@@ -1,6 +1,6 @@
 {
   "name": "@fluxdown/core",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Framework-independent core for streaming Markdown parsing, syntax repair, and reactive content blocks in AI apps.",
   "keywords": [
     "ai-chat",
@@ -69,8 +69,9 @@
     "@fluxdown/utils": "workspace:^",
     "@types/hast": "catalog:",
     "@types/mdast": "catalog:",
-    "lodash-es": "catalog:",
+    "character-entities": "catalog:",
     "marked": "catalog:",
+    "micromark-util-character": "catalog:",
     "remark-parse": "catalog:",
     "remark-rehype": "catalog:",
     "rxjs": "catalog:",
@@ -83,6 +84,7 @@
     "@types/lodash-es": "catalog:",
     "@types/node": "catalog:",
     "expect-type": "catalog:",
+    "lodash-es": "catalog:",
     "mdast-util-gfm-table": "catalog:",
     "micromark-extension-gfm-table": "catalog:",
     "oxlint": "catalog:",

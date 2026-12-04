@@ -290,6 +290,10 @@ export type Slots = {
   [T in SlotType]: ISlotPlugin<T>[];
 };
 
+export type ComposedSlots = {
+  [T in SlotType]: RuntimeSlotInputComponent | null;
+};
+
 export type RuntimeSlotProps = SlotProps[SlotType];
 
 export type RuntimeSlotComponent = ComponentType<RuntimeSlotProps>;

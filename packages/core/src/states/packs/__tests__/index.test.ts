@@ -165,6 +165,7 @@ const DEFAULT_CONFIG: BlockCompilerConfig = {
   tex: false,
   indentedCode: false,
   setextHeading: false,
+  chunk: true,
 };
 
 interface RenderedBlock extends IBlockState<HastRoot> {
@@ -1355,5 +1356,121 @@ describe('Core', () => {
     }).toThrow('Cannot set up a destroyed state closure.');
     expect(AppendRemarkPlugin.destroyed).not.toHaveBeenCalled();
     expect(AppendRehypePlugin.destroyed).not.toHaveBeenCalled();
+  });
+
+  test('reclaims shared block pipelines on empty text and rebuilds them on recovery', () => {
+    const harness = setupCore('first\n\nsecond');
+
+    expect(harness.state.value.value.map((block) => collectText(block.value.value))).toEqual([
+      'first|remark|rehype',
+      'second|remark|rehype',
+    ]);
+    expect(AppendRemarkPlugin.destroyed).not.toHaveBeenCalled();
+    expect(AppendRehypePlugin.destroyed).not.toHaveBeenCalled();
+
+    harness.text.next('');
+
+    expect(harness.state.value.value).toEqual([]);
+    expect(AppendRemarkPlugin.destroyed).toHaveBeenCalledTimes(1);
+    expect(AppendRehypePlugin.destroyed).toHaveBeenCalledTimes(1);
+
+    harness.text.next('recovered');
+
+    expect(collectText(getFirstBlockTree(harness.state))).toBe('recovered|remark|rehype');
+    expect(AppendRemarkPlugin.destroyed).toHaveBeenCalledTimes(1);
+    expect(AppendRehypePlugin.destroyed).toHaveBeenCalledTimes(1);
+
+    harness.state.destroy();
+
+    expect(AppendRemarkPlugin.destroyed).toHaveBeenCalledTimes(2);
+    expect(AppendRehypePlugin.destroyed).toHaveBeenCalledTimes(2);
+  });
+
+  test('keeps forked block shared pipelines alive across empty text and host destruction', () => {
+    const harness = setupCore('first\n\nsecond');
+
+    harness.build.next({
+      ...DEFAULT_CONFIG,
+      repair: true,
+      repairEnding: true,
+    });
+
+    const firstBlock = first(harness.state.value.value);
+
+    expect(firstBlock).toBeDefined();
+
+    const forked = firstBlock!.fork();
+
+    expect(collectText(forked.value.value)).toBe('first|remark|rehype');
+
+    harness.text.next('');
+
+    expect(harness.state.value.value).toEqual([]);
+    expect(collectText(forked.value.value)).toBe('first|remark|rehype');
+    expect(AppendRemarkPlugin.destroyed).not.toHaveBeenCalled();
+    expect(AppendRehypePlugin.destroyed).not.toHaveBeenCalled();
+    expect(EndingMarkerRepairPlugin.destroyed).not.toHaveBeenCalled();
+
+    harness.state.destroy();
+
+    expect(collectText(forked.value.value)).toBe('first|remark|rehype');
+    expect(AppendRemarkPlugin.destroyed).not.toHaveBeenCalled();
+    expect(AppendRehypePlugin.destroyed).not.toHaveBeenCalled();
+    expect(EndingMarkerRepairPlugin.destroyed).not.toHaveBeenCalled();
+
+    forked.destroy();
+
+    expect(AppendRemarkPlugin.destroyed).toHaveBeenCalledTimes(1);
+    expect(AppendRehypePlugin.destroyed).toHaveBeenCalledTimes(1);
+    expect(EndingMarkerRepairPlugin.destroyed).toHaveBeenCalledTimes(1);
+    expect(countStateObservers(harness.build)).toBe(0);
+    expect(countStateObservers(harness.remarks)).toBe(0);
+    expect(countStateObservers(harness.rehypes)).toBe(0);
+    expect(countStateObservers(harness.repairs)).toBe(0);
+  });
+
+  test('isolates patched block remark pipelines while sharing unpatched modes', () => {
+    const harness = setupCore('first\n\nsecond\n\nthird');
+
+    harness.build.next({
+      ...DEFAULT_CONFIG,
+      repair: true,
+      repairEnding: true,
+    });
+
+    expect(harness.state.value.value.map((block) => collectText(block.value.value))).toEqual([
+      'first|remark|rehype',
+      'second|remark|rehype',
+      'third|ending|remark|rehype',
+    ]);
+
+    harness.patches.next([
+      {
+        key: 'first-patch',
+        range: [0, 5],
+        render: () => {
+          throw new Error('Test renderer does not invoke patch render.');
+        },
+      },
+    ]);
+
+    const patchedTexts = harness.state.value.value.map((block) => collectText(block.value.value));
+
+    expect(patchedTexts[1]).toBe('second|remark|rehype');
+    expect(patchedTexts[2]).toBe('third|ending|remark|rehype');
+
+    harness.patches.next([]);
+
+    expect(harness.state.value.value.map((block) => collectText(block.value.value))).toEqual([
+      'first|remark|rehype',
+      'second|remark|rehype',
+      'third|ending|remark|rehype',
+    ]);
+
+    harness.state.destroy();
+
+    expect(AppendRemarkPlugin.destroyed).toHaveBeenCalledTimes(1);
+    expect(AppendRehypePlugin.destroyed).toHaveBeenCalledTimes(1);
+    expect(EndingMarkerRepairPlugin.destroyed).toHaveBeenCalledTimes(1);
   });
 });

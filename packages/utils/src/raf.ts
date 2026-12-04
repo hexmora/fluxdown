@@ -1,4 +1,4 @@
-import { isFunction } from 'lodash-es';
+import { isFunction } from './guards';
 
 export const isEnableRAF = () => {
   return (

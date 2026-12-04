@@ -17,7 +17,8 @@ export class StateBatch {
       return;
     }
 
-    const errors: unknown[] = [];
+    let hasError = false;
+    let firstError: unknown;
 
     this.flushing = true;
 
@@ -30,15 +31,19 @@ export class StateBatch {
             this.pending.delete(node);
           }
         } catch (error) {
-          errors.push(error);
+          if (!hasError) {
+            hasError = true;
+
+            firstError = error;
+          }
         }
       }
     } finally {
       this.flushing = false;
     }
 
-    if (errors.length > 0) {
-      throw errors[0];
+    if (hasError) {
+      throw firstError;
     }
   }
 

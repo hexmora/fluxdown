@@ -2,7 +2,24 @@ import type { Root } from 'mdast';
 import type { Plugin } from 'unified';
 import type { Node } from 'unist';
 
-import { assign, isArray, isEmpty } from 'lodash-es';
+import { assign, isArray, isEmpty, isUndefined } from '@fluxdown/utils';
+
+const buildNodeData = (
+  nodeData: Node['data'],
+  sourceText: string | undefined,
+): Node['data'] | undefined => {
+  if (!nodeData) {
+    return isUndefined(sourceText) ? undefined : { source: sourceText };
+  }
+
+  const { source: _previous, ...rest } = nodeData;
+
+  if (!isUndefined(sourceText)) {
+    return { ...rest, source: sourceText };
+  }
+
+  return isEmpty(rest) ? undefined : rest;
+};
 
 /**
  * Capture provenance before transformers run; repairs never consult coordinates.
@@ -12,24 +29,19 @@ export const setTextSourceByNode = <T extends Node>(node: T, source: string): T 
 
   const end = node.position?.end.offset;
 
-  const data = { ...node.data };
+  const sourceText =
+    !isUndefined(start) && !isUndefined(end) ? source.slice(start, end) : undefined;
 
-  delete data.source;
+  const data = buildNodeData(node.data, sourceText);
 
-  if (start !== undefined && end !== undefined) {
-    data.source = source.slice(start, end);
-  }
+  const { data: _previousData, ...rest } = node;
 
-  const result: T = { ...node, data };
+  const result = (isUndefined(data) ? { ...rest } : { ...rest, data }) as T;
 
   if ('children' in node && isArray(node.children)) {
     assign(result, {
       children: node.children.map((child: Node) => setTextSourceByNode(child, source)),
     });
-  }
-
-  if (isEmpty(data)) {
-    delete (result as Node).data;
   }
 
   return result;

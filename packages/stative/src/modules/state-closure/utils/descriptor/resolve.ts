@@ -1,13 +1,3 @@
-import {
-  forOwn,
-  identity,
-  isArray,
-  isFunction,
-  isObject,
-  isPlainObject,
-  mapValues,
-} from 'lodash-es';
-
 import type { DescriptorScope } from '../../../__internal__';
 import type { ResolvedMappingNode, RuntimeSlottedDescriptor } from '../../exports';
 import type { IReadableClosure } from '../../type';
@@ -18,10 +8,17 @@ import {
   createDescriptorScope,
   DescriptorContext,
   destroyDescriptorScope,
+  forOwn,
+  identity,
   immediateDescriptor,
+  isArray,
   isClass,
+  isFunction,
   isMarkedStateClosureDescriptor,
+  isObject,
+  isPlainObject,
   isReactiveStateLike,
+  mapValues,
   ownReadableClosure,
 } from '../../../__internal__';
 import { isReadableClosure } from '../../exports/predicates';

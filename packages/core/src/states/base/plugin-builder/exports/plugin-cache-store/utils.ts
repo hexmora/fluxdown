@@ -1,4 +1,4 @@
-import { isArray } from 'lodash-es';
+import { isArray } from '@fluxdown/utils';
 
 import type { PluginConfigSnapshot } from './type';
 

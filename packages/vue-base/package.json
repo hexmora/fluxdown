@@ -1,6 +1,6 @@
 {
   "name": "@fluxdown/vue-base",
-  "version": "0.2.1",
+  "version": "0.2.3",
   "description": "Platform-independent Vue renderer for Fluxdown.",
   "keywords": [
     "hast",

@@ -1,5 +1,3 @@
-import { isArray, isFunction, isObject } from 'lodash-es';
-
 import type {
   ImmediateDescriptor,
   RuntimeSlottedDescriptor,
@@ -8,8 +6,11 @@ import type {
 
 import {
   immediateDescriptor,
+  isArray,
   isClass,
+  isFunction,
   isMarkedStateClosureDescriptor,
+  isObject,
 } from '../../../__internal__';
 import { isReadableClosure } from '../../exports/predicates';
 import { isOnceFunction } from '../once';

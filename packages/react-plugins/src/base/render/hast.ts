@@ -1,6 +1,6 @@
 import type { Element } from 'hast';
 
-import { forOwn, isNumber, isObjectLike, isString } from 'lodash-es';
+import { forOwn, has, isArray, isNil, isNumber, isObjectLike, isString } from '@fluxdown/utils';
 
 const BLOCKED_TAG_NAMES = [
   'base',
@@ -119,7 +119,7 @@ const normalizeStyle = (style: unknown): Record<string, number | string> | undef
     return styleStringToObject(style);
   }
 
-  if (!isObjectLike(style) || Array.isArray(style)) {
+  if (!isObjectLike(style) || isArray(style)) {
     return undefined;
   }
 
@@ -143,7 +143,17 @@ export const getReactProps = (node?: Element): Record<string, unknown> => {
     return result;
   }
 
-  forOwn(properties, (value, rawName) => {
+  for (const rawName in properties) {
+    if (!has(properties, rawName)) {
+      continue;
+    }
+
+    const value = properties[rawName];
+
+    if (isNil(value)) {
+      continue;
+    }
+
     const lowerName = rawName.toLowerCase();
 
     if (
@@ -153,17 +163,13 @@ export const getReactProps = (node?: Element): Record<string, unknown> => {
       lowerName === 'key' ||
       lowerName === 'ref'
     ) {
-      return;
-    }
-
-    if (value === null || value === undefined) {
-      return;
+      continue;
     }
 
     if (rawName === 'className' || rawName === 'class') {
-      result.className = Array.isArray(value) ? value.join(' ') : value;
+      result.className = isArray(value) ? value.join(' ') : value;
 
-      return;
+      continue;
     }
 
     if (rawName === 'style') {
@@ -173,13 +179,13 @@ export const getReactProps = (node?: Element): Record<string, unknown> => {
         result.style = style;
       }
 
-      return;
+      continue;
     }
 
     const name = toDataOrAriaName(rawName);
 
-    result[name] = Array.isArray(value) ? value.join(' ') : value;
-  });
+    result[name] = isArray(value) ? value.join(' ') : value;
+  }
 
   return result;
 };

@@ -1,4 +1,5 @@
-import { isArray, reverse } from 'lodash-es';
+import { reverse } from './collection';
+import { isArray } from './guards';
 
 type ComputeCalculator<T> = () => T;
 

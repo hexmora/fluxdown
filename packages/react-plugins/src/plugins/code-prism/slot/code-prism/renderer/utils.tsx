@@ -1,7 +1,7 @@
 import type { hooks, TokenStream } from 'prismjs';
 import type { ReactNode } from 'react';
 
-import { castArray, has, isObjectLike, isString, noop, toLower, trim } from 'lodash-es';
+import { castArray, has, isObjectLike, isString, noop, toLower, trim } from '@fluxdown/utils';
 import Prism from 'prismjs';
 
 // React owns the code DOM; Prism only supplies token trees.

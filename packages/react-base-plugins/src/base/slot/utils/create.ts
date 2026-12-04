@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 
-import { get, has, isPlainObject, keys } from 'lodash-es';
+import { get, has, isPlainObject, keys } from '@fluxdown/utils';
 import { createElement, memo } from 'react';
 import { shallowEqual } from 'shallow-equal';
 

@@ -28,6 +28,8 @@ import {
  * this view's observers without terminating the borrowed source.
  */
 export class OwnedStateView<T> implements IReactiveState<T>, NativeStateAccess<T> {
+  __stateNode: StateNode | null = null;
+
   private source: NativeStateLike<T> | null;
 
   private access: NativeStateAccess<T> | null;

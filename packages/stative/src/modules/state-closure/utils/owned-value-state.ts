@@ -20,6 +20,8 @@ import {
 
 /** A descriptor's immediate result remains open until its owner releases it. */
 export class OwnedValueState<T> implements IReactiveState<T>, NativeStateAccess<T> {
+  __stateNode: StateNode | null = null;
+
   private stopped = false;
 
   private observers: StateObservers<T> | null = null;

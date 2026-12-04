@@ -20,6 +20,7 @@ const build = {
   tex: false,
   indentedCode: false,
   setextHeading: false,
+  chunk: true,
 };
 
 class BlockRenderer extends BaseRenderer<HastRoot, ElementContent, Parent, Block> {

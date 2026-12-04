@@ -1,5 +1,34 @@
 # @fluxdown/lynx
 
+## 0.4.3
+
+### Patch Changes
+
+- 2c8ac6e: Add a `chunk` toggle to `CompilerConfig` (defaulting to `true` in renderer build presets) so non-streaming documents can opt out of block splitting, and optimize partial theme override style resolution in `fluxdown`:
+
+  - `@fluxdown/types`, `@fluxdown/core`, renderer presets: add required `chunk: boolean` to `CompilerConfig` / `TextChunkerConfig`, default `chunk: true` alongside the other build config defaults in every renderer preset, and support `build.chunk = false` in `TextChunker` with lazy `LexerChunker` initialization and dynamic toggling back to chunked mode.
+  - `fluxdown`: apply partial theme token overrides directly on top of precomputed `PRESET_STYLES` via `mapThemeOverridesToStyles` without deep-merging the full preset tree, and short-circuit `useThemeStyles` on identical theme references.
+
+- Updated dependencies [2c8ac6e]
+- Updated dependencies [4ef1797]
+  - @fluxdown/types@0.12.0
+  - @fluxdown/core@0.14.0
+  - @fluxdown/core-plugins@0.14.2
+  - stative@2.3.1
+  - @fluxdown/react-lynx-plugins@0.4.3
+
+## 0.4.2
+
+### Patch Changes
+
+- Updated dependencies [feae5bf]
+  - @fluxdown/core-plugins@0.14.1
+  - @fluxdown/core@0.13.1
+  - @fluxdown/utils@0.8.0
+  - stative@2.2.0
+  - @fluxdown/react-lynx-plugins@0.4.2
+  - @fluxdown/types@0.11.1
+
 ## 0.4.1
 
 ### Patch Changes

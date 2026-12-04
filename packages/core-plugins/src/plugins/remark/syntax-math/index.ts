@@ -9,7 +9,6 @@ import {
   type RemarkPluginEnabledContext,
 } from '@fluxdown/types';
 import { mathFromMarkdown, mathToMarkdown } from 'mdast-util-math';
-import { math } from 'micromark-extension-math';
 
 import type { SyntaxMathRemarkPluginConfig, SyntaxMathRemarkPluginInnerConfig } from './type';
 
@@ -18,6 +17,7 @@ import { getConfigIfEnabled } from '../../utils';
 import { BaseRemarkPlugin } from '../base';
 import { RemarkPluginKeys } from '../keys';
 import { setTextSource } from '../utils';
+import { mathSyntax } from './micromark';
 import { transformMath } from './utils';
 
 export type { PandocMathData, PandocMathMode } from '../../../typings';
@@ -56,7 +56,7 @@ export class SyntaxMathRemarkPlugin extends BaseRemarkPlugin {
       this.use(setTextSource);
 
       appendRemarkExtensions(this.data(), {
-        micromark: math(),
+        micromark: mathSyntax(),
         fromMarkdown: mathFromMarkdown(),
         toMarkdown: mathToMarkdown(),
       });

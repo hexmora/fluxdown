@@ -1,6 +1,6 @@
 {
   "name": "fluxdown",
-  "version": "0.14.4",
+  "version": "0.14.6",
   "description": "Streaming Markdown renderer for React AI chat, with syntax repair, smooth output, and customizable components.",
   "keywords": [
     "ai-chat",
@@ -97,7 +97,6 @@
     "@fluxdown/react-plugins": "workspace:^",
     "@fluxdown/utils": "workspace:^",
     "classnames": "catalog:",
-    "lodash-es": "catalog:",
     "shallow-equal": "catalog:"
   },
   "devDependencies": {
@@ -117,6 +116,7 @@
     "@types/react-dom": "catalog:",
     "expect-type": "catalog:",
     "less": "catalog:",
+    "lodash-es": "catalog:",
     "oxlint": "catalog:",
     "react-use": "catalog:",
     "sass": "catalog:",

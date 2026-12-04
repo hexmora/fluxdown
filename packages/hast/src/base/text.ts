@@ -1,6 +1,6 @@
 import type { Text } from 'hast';
 
-import { clamp } from 'lodash-es';
+import { clamp } from '@fluxdown/utils';
 
 import { getTextUnits } from '../content';
 import { cloneTextFragment } from './content';

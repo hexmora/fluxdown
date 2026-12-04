@@ -3,8 +3,7 @@ import type { ListItem, Nodes, Parent, Root, RootContent, Text } from 'mdast';
 import type { Point, Position, Node as UnistNode } from 'unist';
 
 import { isMdastParent } from '@fluxdown/mdast';
-import { first, isArray, isSafeInteger, last } from 'lodash-es';
-import { fromMarkdown } from 'mdast-util-from-markdown';
+import { first, isArray, isSafeInteger, last } from '@fluxdown/utils';
 
 import type { ParserPatch, ParserPatchProperties } from '../../../typings';
 import type {
@@ -18,12 +17,8 @@ import type {
   TextSourceMap,
 } from './type';
 
-import {
-  LIST_ADJACENT_GAP_PATTERN,
-  MARKDOWN_DECODE_SENTINEL,
-  PARSER_PATCH_ELEMENT,
-  PARSER_PATCH_TYPE,
-} from './consts';
+import { decodeMarkdownText } from '../../../utils';
+import { LIST_ADJACENT_GAP_PATTERN, PARSER_PATCH_ELEMENT, PARSER_PATCH_TYPE } from './consts';
 
 type OffsetRange = [number, number];
 
@@ -171,43 +166,6 @@ const collectNodes = (root: Root): Nodes[] => {
   }
 
   return nodes;
-};
-
-const decodeMarkdownText = (value: string): string | undefined => {
-  try {
-    const root = fromMarkdown(`${MARKDOWN_DECODE_SENTINEL}${value}${MARKDOWN_DECODE_SENTINEL}`);
-    const pending: Nodes[] = [root];
-    const values: string[] = [];
-
-    while (pending.length > 0) {
-      const node = pending.pop();
-
-      if (!node) {
-        continue;
-      }
-
-      if (node.type === 'text') {
-        values.push(node.value);
-        continue;
-      }
-
-      if (!isMdastParent(node) || !isArray(node.children)) {
-        continue;
-      }
-
-      for (let index = node.children.length - 1; index >= 0; index -= 1) {
-        const child = node.children[index];
-
-        if (child) {
-          pending.push(child);
-        }
-      }
-    }
-
-    return values.join('').slice(MARKDOWN_DECODE_SENTINEL.length, -MARKDOWN_DECODE_SENTINEL.length);
-  } catch {
-    return undefined;
-  }
 };
 
 const createTextSourceMap = (node: Text, source: string): TextSourceMap | undefined => {

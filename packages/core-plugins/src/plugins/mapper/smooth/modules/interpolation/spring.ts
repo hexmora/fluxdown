@@ -1,5 +1,4 @@
-import { assert } from '@fluxdown/utils';
-import { isUndefined } from 'lodash-es';
+import { assert, isUndefined } from '@fluxdown/utils';
 
 import type { PerceptualSpring, SpringInterpolatorMotion } from './type';
 

@@ -1,7 +1,7 @@
 import type { RepairPluginRunner, RepairPluginSystemConfig } from '@fluxdown/types';
 
 import { type IPluggableConfig, PluginPriority } from '@fluxdown/types';
-import { isBoolean, last } from 'lodash-es';
+import { isBoolean, last } from '@fluxdown/utils';
 
 import { isRepairNodeType, isRepairSourceTail, isRepairTreeTail } from '../../../utils';
 import { BaseRepairPlugin } from '../base';

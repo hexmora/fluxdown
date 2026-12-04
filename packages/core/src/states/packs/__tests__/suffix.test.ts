@@ -47,6 +47,7 @@ const build = {
   tex: false,
   indentedCode: false,
   setextHeading: false,
+  chunk: true,
 };
 
 const ConfiguredCore = once(

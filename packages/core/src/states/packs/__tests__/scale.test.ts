@@ -41,6 +41,7 @@ const build = {
   tex: false,
   indentedCode: false,
   setextHeading: false,
+  chunk: true,
 };
 
 const config: BaseScaleConfig = { enabled: true, duration: 200, from: 0, blur: 0.08 };

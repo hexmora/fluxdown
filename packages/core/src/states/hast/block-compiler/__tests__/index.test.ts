@@ -47,6 +47,7 @@ const DEFAULT_CONFIG: BlockCompilerConfig = {
   tex: false,
   indentedCode: false,
   setextHeading: false,
+  chunk: true,
 };
 
 const patch = (key: string, range: IRawPatchRange = 0): IRawPatchItem => {

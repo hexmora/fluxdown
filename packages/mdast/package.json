@@ -1,6 +1,6 @@
 {
   "name": "@fluxdown/mdast",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "description": "Markdown AST traversal helpers for Fluxdown packages.",
   "keywords": [
     "llm",
@@ -58,12 +58,10 @@
   },
   "dependencies": {
     "@fluxdown/utils": "workspace:^",
-    "@types/mdast": "catalog:",
-    "lodash-es": "catalog:"
+    "@types/mdast": "catalog:"
   },
   "devDependencies": {
     "@rslib/core": "catalog:",
-    "@types/lodash-es": "catalog:",
     "@types/node": "catalog:",
     "oxlint": "catalog:",
     "typescript": "catalog:"

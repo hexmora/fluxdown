@@ -1,16 +1,13 @@
-import type { IRenderPatchItem } from '@fluxdown/core';
 import type { IReactRenderPlugin } from '@fluxdown/react-base-plugins/base';
-import type { GetPropsFunction } from '@fluxdown/react-base-plugins/typings';
 import type { Element, ElementContent, Parent, RootContent } from 'hast';
 import type { ReactNode } from 'react';
-import type { IReactiveState } from 'stative';
 
 import { isHastElement, isHastParent } from '@fluxdown/react-base-plugins/base';
 import { PluginPriority } from '@fluxdown/types';
-import { isObject, isString } from 'lodash-es';
+import { isObject, isString, reverse, sortBy } from '@fluxdown/utils';
 import { Fragment } from 'react';
 
-import type { RenderNodeParams } from './type';
+import type { RenderNodeParams, RenderParentChildrenParams } from './type';
 
 const isElementContent = (node: RootContent): node is ElementContent =>
   node.type === 'comment' || node.type === 'element' || node.type === 'text';
@@ -33,13 +30,17 @@ const getChildKey = (node: RootContent, fallbackIndex: number) => {
   return `${fallbackIndex}:${node.type}${tagName}`;
 };
 
-export const renderParentChildren = (
-  parent: Parent,
-  parents: Parent[],
-  patches: IReactiveState<IRenderPatchItem<ReactNode>[]>,
-  plugins: IReactRenderPlugin[],
-  getProps: GetPropsFunction | undefined | null,
-): ReactNode[] =>
+export const orderRenderPlugins = (plugins: IReactRenderPlugin[]): IReactRenderPlugin[] => {
+  return sortBy(reverse(plugins), (plugin) => plugin.config.priority ?? PluginPriority.Default);
+};
+
+export const renderParentChildren = ({
+  parent,
+  parents,
+  patches,
+  plugins,
+  getProps,
+}: RenderParentChildrenParams): ReactNode[] =>
   parent.children.map((child, index) => {
     if (!isElementContent(child)) {
       return null;
@@ -61,6 +62,12 @@ const renderNode = ({
   plugins,
   getProps: getNodeProps,
 }: RenderNodeParams): ReactNode => {
+  const matched = plugins.find((plugin) => plugin.match({ node, parents }));
+
+  if (!matched) {
+    return null;
+  }
+
   const childParents = isHastParent(node) ? [...parents, node] : parents;
 
   const render = (child: ElementContent) =>
@@ -75,7 +82,13 @@ const renderNode = ({
 
     const nextParents = parent === node ? childParents : [...childParents, parent];
 
-    return renderParentChildren(parent, nextParents, patches, plugins, getNodeProps);
+    return renderParentChildren({
+      parent,
+      parents: nextParents,
+      patches,
+      plugins,
+      getProps: getNodeProps,
+    });
   };
 
   const getProps = (target?: Element) => {
@@ -88,30 +101,12 @@ const renderNode = ({
     return getNodeProps ? getNodeProps(current) : { ...current?.properties };
   };
 
-  let matched: IReactRenderPlugin | undefined;
-
-  let priority = Infinity;
-
-  for (const plugin of plugins) {
-    const nextPriority = plugin.config.priority ?? PluginPriority.Default;
-
-    if (nextPriority > priority || !plugin.match({ node, parents })) {
-      continue;
-    }
-
-    matched = plugin;
-
-    priority = nextPriority;
-  }
-
-  return (
-    matched?.render({
-      getProps,
-      node,
-      parents,
-      patches,
-      render,
-      renderChildren,
-    }) ?? null
-  );
+  return matched.render({
+    getProps,
+    node,
+    parents,
+    patches,
+    render,
+    renderChildren,
+  });
 };

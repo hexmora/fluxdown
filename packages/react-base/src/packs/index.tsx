@@ -7,7 +7,7 @@ import { Core, isPluggablesEqual, isPluginSetEqual } from '@fluxdown/core';
 import { PRESET_MAPPER_PLUGINS } from '@fluxdown/core-plugins/presets/mapper';
 import { SlotProvider } from '@fluxdown/react-base-plugins/base';
 import { useDeferredUnmount, useLatestFn, useStateOf, useStatic } from '@fluxdown/react-hooks';
-import { castArray } from 'lodash-es';
+import { castArray } from '@fluxdown/utils';
 import { forwardRef, memo, useId, useImperativeHandle, useMemo } from 'react';
 import { shallowEqual } from 'shallow-equal';
 import { D, render, S } from 'stative';

@@ -1,6 +1,5 @@
 import type { Observer, Subscription } from 'rxjs';
 
-import { isArray } from 'lodash-es';
 import { Observable } from 'rxjs';
 
 import type {
@@ -21,6 +20,7 @@ import {
   getNativeStateAccess,
   hasNativeAccessors,
   hasNativeValueAccessor,
+  isArray,
   observeState,
   StateContext,
   StateNode,
@@ -32,6 +32,8 @@ import { getInputRevision, hasRevisions, isValuesEqual } from './utils';
 
 /** Pure projections keep no input subscriptions until their output is observed. */
 class SelectedState<T> implements IReactiveState<T>, NativeStateAccess<T> {
+  __stateNode: StateNode | null = null;
+
   private active: ReactiveState<T> | null = null;
 
   private snapshot: PublishedState<T> | null = null;

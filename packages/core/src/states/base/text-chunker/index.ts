@@ -1,9 +1,10 @@
-import { isEqual } from 'lodash-es';
+import { isEmpty } from '@fluxdown/utils';
+import { shallowEqual } from 'shallow-equal';
 import { once, useDefaults, useMap } from 'stative';
 
-import type { IBlockSection, TextChunkerInputs } from './type';
+import type { TextChunkerInputs } from './type';
 
-import { chunkPatchesByTexts, isSectionEqual } from './utils';
+import { mapBlockSections } from './utils';
 import { LexerChunker } from './utils/chunker';
 
 export * from './type';
@@ -13,32 +14,26 @@ export const TextChunker = /*#__PURE__*/ once(function TextChunker({
   patches,
   text,
 }: TextChunkerInputs) {
-  const config = useDefaults(_config, { indentedCode: true, setextHeading: true, tex: true });
+  const config = useDefaults(_config, {
+    chunk: true,
+    indentedCode: true,
+    setextHeading: true,
+    tex: true,
+  });
 
-  const chunker = new LexerChunker();
+  let chunker: LexerChunker | null = null;
 
-  const texts = useMap([text, config], ([currentText, currentConfig]) =>
-    chunker.chunk(currentText, currentConfig),
-  );
+  const texts = useMap([text, config], ([currentText, currentConfig]) => {
+    if (!currentConfig.chunk) {
+      chunker = null;
 
-  return useMap(
-    [texts, patches],
-    ([currentTexts, currentPatches], previous): IBlockSection[] => {
-      const patchGroups =
-        currentPatches.length > 0 ? chunkPatchesByTexts(currentPatches, currentTexts) : null;
+      return isEmpty(currentText) ? [] : [currentText];
+    }
 
-      return currentTexts.map((sectionText, index) => {
-        const section = { text: sectionText, patches: patchGroups?.[index] ?? [] };
+    chunker ??= new LexerChunker();
 
-        const previousSection = previous?.[1][index];
+    return chunker.chunk(currentText, currentConfig);
+  });
 
-        if (previousSection && isSectionEqual(previousSection, section)) {
-          return previousSection;
-        }
-
-        return section;
-      });
-    },
-    isEqual,
-  );
+  return useMap([texts, patches], mapBlockSections, shallowEqual);
 });

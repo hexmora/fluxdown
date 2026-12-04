@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 
-import { isFunction } from 'lodash-es';
+import { isFunction } from '@fluxdown/utils';
 import { createElement, Fragment } from 'react';
 
 import type { CodeHeaderAction } from '../../../../../base';

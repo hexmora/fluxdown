@@ -1,6 +1,6 @@
 import type { RootContent, Text } from 'hast';
 
-import { uniq } from 'lodash-es';
+import { uniq } from '@fluxdown/utils';
 
 // oxlint-disable-next-line unicorn/prefer-set-has -- Fixed lookup tables use arrays by convention.
 const TABLE_STRUCTURE_TAG_NAMES = [

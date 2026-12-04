@@ -1,5 +1,25 @@
 # @fluxdown/vue-lynx-plugins
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies [2c8ac6e]
+  - @fluxdown/types@0.12.0
+  - @fluxdown/core-plugins@0.14.2
+  - @fluxdown/vue-base-plugins@0.2.3
+
+## 0.2.2
+
+### Patch Changes
+
+- Updated dependencies [feae5bf]
+  - @fluxdown/core-plugins@0.14.1
+  - @fluxdown/hast@0.7.3
+  - @fluxdown/utils@0.8.0
+  - @fluxdown/types@0.11.1
+  - @fluxdown/vue-base-plugins@0.2.2
+
 ## 0.2.1
 
 ### Patch Changes

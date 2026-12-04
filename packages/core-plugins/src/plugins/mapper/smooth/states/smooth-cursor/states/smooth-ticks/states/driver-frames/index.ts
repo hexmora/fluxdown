@@ -1,4 +1,4 @@
-import { once as onceCallback } from 'lodash-es';
+import { once as onceCallback } from '@fluxdown/utils';
 import { once, ReactiveState, useClearable, useMap } from 'stative';
 
 import type { DriverFramesInputs, SmoothTick } from './type';
