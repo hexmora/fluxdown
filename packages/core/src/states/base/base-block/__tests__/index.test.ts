@@ -43,6 +43,29 @@ const createMeta = () =>
   });
 
 describe('BaseBlockItem', () => {
+  test('reads closed late length snapshots from a destroyed initialized fork', () => {
+    const source = MutableState.of('value');
+    const block = renderTextBlock({ source, meta: createMeta() });
+    const fork = block.fork({ range: MutableState.of({ start: 1 }) });
+    expect(fork.value.value).toBe('alue');
+
+    fork.destroy();
+    const observers = countStateObservers(source);
+    source.next('updated again');
+
+    expect([fork.length.value, fork.baseLength.value]).toEqual([4, 5]);
+    expect([fork.length.closed, fork.baseLength.closed]).toEqual([true, true]);
+    expect(countStateObservers(source)).toBe(observers);
+    expect([fork.length.value, fork.baseLength.value]).toEqual([4, 5]);
+    block.destroy();
+  });
+
+  test('keeps value and lazy range errors for an unopened destroyed block', () => {
+    const block = renderTextBlock({ source: MutableState.of('value'), meta: createMeta() });
+    block.destroy();
+    expect(() => block.value).toThrow('Cannot set up a destroyed state closure.');
+    expect(() => block.range).toThrow('Cannot set up a destroyed state closure.');
+  });
   test('keeps input subscriptions lazy until the corresponding values are read', () => {
     const source = MutableState.of('value');
     const meta = createMeta();

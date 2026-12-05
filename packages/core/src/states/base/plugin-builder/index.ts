@@ -1,9 +1,10 @@
 import type { IPluggable, IPluginWithConfig } from '@fluxdown/types';
 import type { IDestructible } from 'stative';
 
-import { cacheDiffMap } from '@fluxdown/utils';
-import { useClearable, useCurrent } from 'stative';
+import { cacheDiffMap, reverse } from '@fluxdown/utils';
+import { batch, useClearable, useCurrent } from 'stative';
 
+import type { PluginCacheStore } from './exports';
 import type { PluginBuilderInputs } from './type';
 
 import {
@@ -17,6 +18,29 @@ import { isPrivatePluggableEqual } from './utils';
 
 export * from './exports';
 export * from './type';
+
+const releasePlugins = (
+  instances: (IPluginWithConfig & IDestructible)[],
+  cacheStore?: PluginCacheStore,
+) => {
+  let failure: { error: unknown } | undefined;
+
+  for (const instance of instances) {
+    try {
+      if (cacheStore) {
+        cacheStore.release(instance);
+      } else {
+        instance.destroy();
+      }
+    } catch (error) {
+      failure ??= { error };
+    }
+  }
+
+  if (failure) {
+    throw failure.error;
+  }
+};
 
 export function PluginBuilder<T extends IPluginWithConfig & IDestructible>({
   plugins,
@@ -33,53 +57,56 @@ export function PluginBuilder<T extends IPluginWithConfig & IDestructible>({
       instances,
       pluggables,
       cacheStore,
+      destroyed: false,
       destroy() {
         const previous = this.instances;
 
-        if (this.cacheStore) {
-          this.instances = [];
-
-          this.pluggables = [];
-
-          this.cacheStore.release(...previous);
-
-          return;
-        }
-
-        for (const instance of previous) {
-          instance.destroy();
-        }
+        this.destroyed = true;
 
         this.instances = [];
 
         this.pluggables = [];
+
+        releasePlugins(previous, this.cacheStore);
       },
     };
   });
 
   useClearable(state);
 
-  if (state.cacheStore !== cacheStore) {
-    state.destroy();
-
-    state.cacheStore = cacheStore;
-  }
-
+  const previousStore = state.cacheStore;
+  const acquired: T[] = [];
   const retired: T[] = [];
-
   const pluggables: IPluggable<T, unknown>[] = [];
 
   const isEqual = cacheStore ? isPrivatePluggableEqual : isPluggableEqual;
 
+  let instances: T[];
+  let published: T[];
+
   try {
-    state.instances = cacheDiffMap({
-      prev: state.pluggables.map((pluggable, index) => [pluggable, state.instances[index]]),
+    const previousEntries =
+      previousStore === cacheStore
+        ? state.pluggables.map((pluggable, index): [IPluggable<T, unknown>, T] => [
+            pluggable,
+            state.instances[index],
+          ])
+        : [];
+
+    if (previousStore !== cacheStore) {
+      retired.push(...state.instances);
+    }
+
+    instances = cacheDiffMap({
+      prev: previousEntries,
       current:
         context === undefined
           ? plugins.filter(isPluggableEnabled)
           : preparePluggables(plugins, context),
       mapper: (pluggable) => {
         const instance = cacheStore ? cacheStore.build(pluggable) : buildPluggables(pluggable);
+
+        acquired.push(instance);
 
         pluggables.push(pluggable);
 
@@ -94,29 +121,39 @@ export function PluginBuilder<T extends IPluginWithConfig & IDestructible>({
 
         return true;
       },
-      teardown: (instance) => {
-        if (cacheStore) {
-          retired.push(instance);
-        } else {
-          instance.destroy();
-        }
-      },
+      teardown: (instance) => retired.push(instance),
     });
 
-    state.pluggables = pluggables;
+    published = sort ? sortPluginInstances(instances) : [...instances];
   } catch (error) {
     try {
-      cacheStore?.release(...retired);
-    } catch (cleanupError) {
-      throw new AggregateError([error, cleanupError], 'Failed to build and release plugins.', {
-        cause: cleanupError,
-      });
+      releasePlugins(reverse(acquired), cacheStore);
+    } catch {
+      // A build failure takes precedence over errors releasing unpublished instances.
     }
 
     throw error;
   }
 
-  cacheStore?.release(...retired);
+  if (state.destroyed) {
+    releasePlugins(reverse(acquired), cacheStore);
 
-  return sort ? sortPluginInstances(state.instances) : [...state.instances];
+    return [];
+  }
+
+  state.instances = instances;
+
+  state.pluggables = pluggables;
+
+  state.cacheStore = cacheStore;
+
+  if (retired.length > 0) {
+    // A throwing destructor must leave the observable publication aligned with ownership.
+    return batch(
+      () => published,
+      () => releasePlugins(retired, previousStore),
+    );
+  }
+
+  return published;
 }

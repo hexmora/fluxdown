@@ -5,9 +5,48 @@ import { BehaviorSubject } from 'rxjs';
 import { ReactiveState } from '..';
 import { assert } from '../../__internal__';
 import { batch } from '../../..';
+import { MutableState } from '../../mutable-state';
 import { toReactiveState } from '../exports';
 
 describe('ReactiveState', () => {
+  test.each(['destroy', 'complete', 'error'] as const)(
+    'delivers %s once when a native terminal callback destroys its own state',
+    (method) => {
+      const teardown = jest.fn();
+      const state = new MutableState({ initial: 0, emitter: () => teardown });
+      const reason = new Error('terminal failure');
+      const first = {
+        complete: jest.fn(() => state.destroy()),
+        error: jest.fn(() => state.destroy()),
+      };
+      const last = { complete: jest.fn(), error: jest.fn() };
+      // Limit reentry to one call if the guard is absent.
+      first.complete.mockImplementationOnce(() => state.destroy()).mockImplementation(() => {});
+      first.error.mockImplementationOnce(() => state.destroy()).mockImplementation(() => {});
+      const subscription = state.observe(first);
+      const second = state.observe(last);
+
+      if (method === 'error') {
+        state.error(reason);
+      } else {
+        state[method]();
+      }
+
+      for (const observer of [first, last]) {
+        if (method === 'error') {
+          expect(observer.error.mock.calls).toEqual([[reason]]);
+          expect(observer.complete).not.toHaveBeenCalled();
+        } else {
+          expect(observer.complete).toHaveBeenCalledTimes(1);
+          expect(observer.error).not.toHaveBeenCalled();
+        }
+      }
+      expect(teardown).toHaveBeenCalledTimes(1);
+      expect(subscription.closed).toBe(true);
+      expect(second.closed).toBe(true);
+    },
+  );
+
   test('defers emitter setup until value access by default', () => {
     const emitter = jest.fn((observer: Observer<number>) => {
       observer.next(1);

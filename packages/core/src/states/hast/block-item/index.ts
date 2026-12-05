@@ -1,7 +1,7 @@
 import type { IReactiveState } from 'stative';
 
 import { stubFalse } from '@fluxdown/utils';
-import { mapState } from 'stative';
+import { mapState, ReactiveState } from 'stative';
 
 import type { HastRoot } from '../../../typings';
 
@@ -32,6 +32,13 @@ export class BlockItem extends BaseBlockItem<HastRoot> {
   }
 
   get prevPrefixLength() {
+    if (this.destroyed && !this.prefixLengthState) {
+      // An unopened projection has no previous revision to compare.
+      void this.value;
+
+      return (this.prefixLengthState = ReactiveState.of(Infinity));
+    }
+
     // Equal prefix values still identify separate source updates.
     return (this.prefixLengthState ??= this.clearable(
       mapState(this.createRevisionSource(), ({ prefixLength }) => prefixLength, stubFalse),

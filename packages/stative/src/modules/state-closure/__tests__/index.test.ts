@@ -607,6 +607,26 @@ describe('BaseStateClosure runtime', () => {
     expect(sourceFactory).not.toHaveBeenCalled();
   });
 
+  test('releases a forwarded subscription if its borrowed source destroys the closure during setup', () => {
+    const source = MutableState.of(1);
+    let subscription: Subscription | undefined;
+    const closure = toClosure({
+      value: 1,
+      closed: false,
+      subscribe(subscriber: StateSubscriber<number>) {
+        subscription = source.subscribe(subscriber);
+        closure.destroy();
+        return subscription;
+      },
+    });
+
+    expect(() => closure.value).toThrow('Cannot set up a destroyed state closure.');
+    expect(subscription?.closed).toBe(true);
+    expect(source.closed).toBe(false);
+
+    source.destroy();
+  });
+
   test('sets up lazily when inherited next is called before value access', () => {
     const source = createTrackedReactiveSource(1);
 

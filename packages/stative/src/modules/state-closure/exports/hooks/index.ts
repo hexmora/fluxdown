@@ -29,14 +29,9 @@ import {
   getReadableClosureScope,
   ownReadableClosure,
 } from '../../../__internal__';
-import {
-  FactoryReadableClosure,
-  flattenClosure,
-  mapClosure,
-  selectClosure,
-  toClosure,
-} from '../../main';
+import { flattenClosure, mapClosure, selectClosure, toClosure } from '../../main';
 import { isStateClosureDescriptor, StateClosureHookRuntime } from '../../utils';
+import { createDeferredClosure } from '../../utils/deferred-closure';
 import { mapKeyedClosure } from '../keyed';
 import { mapEachClosure, switchMapClosure } from '../operator';
 import { D, render } from '../render';
@@ -251,7 +246,7 @@ export const useDefaults = <T>(
     return useCreate(fallback);
   }
 
-  const defaults = useCreate(FactoryReadableClosure.create(() => toClosure(fallback)));
+  const defaults = useCreate(createDeferredClosure(() => toClosure(fallback)));
 
   return useSwitchMap<IReadableClosure<T | undefined>, T>(source, (value) =>
     value === undefined ? defaults.value : D(value),

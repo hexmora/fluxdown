@@ -165,77 +165,82 @@ describe('ordering prerequisites', () => {
     expect(getBarriers(output)).toEqual([]);
   });
 
-  test('matches reachable ordering prerequisites through repeated graph changes', () => {
-    let seed = 817;
+  test.each([13, 817, 2026])(
+    'matches reachable ordering prerequisites through graph churn (seed %i)',
+    (seed) => {
+      let state = seed;
 
-    const random = (limit: number) => {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const random = (limit: number) => {
+        state ^= state << 13;
+        state ^= state >>> 17;
+        state ^= state << 5;
 
-      return seed % limit;
-    };
+        return (state >>> 0) % limit;
+      };
 
-    let identity = 12;
+      let identity = 12;
 
-    const nodes = Array.from({ length: identity }, (_, index) => new StateLinks(index));
+      const nodes = Array.from({ length: identity }, (_, index) => new StateLinks(index));
 
-    let connections: Array<{
-      source: StateLinks<number>;
-      target: StateLinks<number>;
-      ordering: boolean;
-    }> = [];
+      let connections: Array<{
+        source: StateLinks<number>;
+        target: StateLinks<number>;
+        ordering: boolean;
+      }> = [];
 
-    for (let iteration = 0; iteration < 600; iteration++) {
-      const operation = random(5);
+      for (let iteration = 0; iteration < 2000; iteration++) {
+        const operation = random(5);
 
-      if (operation < 3) {
-        const source = nodes[random(nodes.length)];
+        if (operation < 3) {
+          const source = nodes[random(nodes.length)];
 
-        const target = nodes[random(nodes.length)];
+          const target = nodes[random(nodes.length)];
 
-        const ordering = random(3) === 0;
+          const ordering = random(3) === 0;
 
-        if (source !== target) {
-          target.connect(source, ordering);
+          if (source !== target) {
+            target.connect(source, ordering);
 
-          connections.push({ source, target, ordering });
+            connections.push({ source, target, ordering });
+          }
+        } else if (operation === 3 && connections.length > 0) {
+          const [connection] = connections.splice(random(connections.length), 1);
+
+          connection.target.disconnect(connection.source, connection.ordering);
+        } else {
+          const index = random(nodes.length);
+
+          const removed = nodes[index];
+
+          removed.destroy();
+
+          connections = connections.filter(
+            ({ source, target }) => source !== removed && target !== removed,
+          );
+
+          nodes[index] = new StateLinks(identity++);
         }
-      } else if (operation === 3 && connections.length > 0) {
-        const [connection] = connections.splice(random(connections.length), 1);
 
-        connection.target.disconnect(connection.source, connection.ordering);
-      } else {
-        const index = random(nodes.length);
+        for (const node of nodes) {
+          const pending = new Set([node]);
 
-        const removed = nodes[index];
+          const expected = new Set<number>();
 
-        removed.destroy();
+          for (const current of pending) {
+            for (const [source, dependency] of current.sources) {
+              pending.add(source);
 
-        connections = connections.filter(
-          ({ source, target }) => source !== removed && target !== removed,
-        );
-
-        nodes[index] = new StateLinks(identity++);
-      }
-
-      for (const node of nodes) {
-        const pending = new Set([node]);
-
-        const expected = new Set<number>();
-
-        for (const current of pending) {
-          for (const [source, dependency] of current.sources) {
-            pending.add(source);
-
-            if (dependency.ordering > 0) {
-              expected.add(source.node);
+              if (dependency.ordering > 0) {
+                expected.add(source.node);
+              }
             }
           }
+
+          const actual = getBarriers(node).map((root) => root.node);
+
+          expect(sortBy(actual)).toEqual(sortBy([...expected]));
         }
-
-        const actual = getBarriers(node).map((root) => root.node);
-
-        expect(sortBy(actual)).toEqual(sortBy([...expected]));
       }
-    }
-  });
+    },
+  );
 });

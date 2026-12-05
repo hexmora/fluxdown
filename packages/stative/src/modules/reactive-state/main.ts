@@ -43,6 +43,8 @@ export class ReactiveState<T> extends Destructible implements IReactiveState<T> 
 
   private failed = false;
 
+  private terminating = false;
+
   private failure: unknown;
 
   private readonly distinctor: Distinctor<T>;
@@ -126,6 +128,8 @@ export class ReactiveState<T> extends Destructible implements IReactiveState<T> 
       }
     } finally {
       if (isFinalPendingType(type)) {
+        this.terminating = true;
+
         this.stopped = true;
 
         this.failed = type === 'error';
@@ -350,9 +354,11 @@ export class ReactiveState<T> extends Destructible implements IReactiveState<T> 
   }
 
   override destroy() {
-    if (this.destroyed) {
+    if (this.destroyed || this.terminating) {
       return;
     }
+
+    this.terminating = true;
 
     this.clearPendingValue();
 

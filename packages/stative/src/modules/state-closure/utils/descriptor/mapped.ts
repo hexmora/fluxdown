@@ -6,9 +6,11 @@ import type { IReadableClosure } from '../../type';
 
 import { clearWithDescriptorScope, getReadableClosureScope } from '../../../__internal__';
 import { mapState, ReactiveState } from '../../../reactive-state';
-import { FactoryReadableClosure } from '../../main';
+import { createDeferredClosure } from '../deferred-closure';
 import { StateClosureHookRuntime } from '../hook-runtime';
 import { getMapperComparers } from '../memo';
+
+const destroyHooks = (hooks: StateClosureHookRuntime) => () => hooks.destroy();
 
 /** Builds functional closures lazily and keeps mapper hooks local to each instance. */
 export const createMappedStateClosure = <T>(
@@ -32,7 +34,9 @@ export const createMappedStateClosure = <T>(
 
       const result = hooks.render(() => mapper(inputs)) as T;
 
-      previous = { inputs, result };
+      if (comparers?.inputs) {
+        previous = { inputs, result };
+      }
 
       return result;
     };
@@ -52,14 +56,14 @@ export const createMappedStateClosure = <T>(
 
   const closure: IReadableClosure<T> =
     kind === 'once'
-      ? FactoryReadableClosure.create<T>(
+      ? createDeferredClosure<T>(
           () => hooks.render(() => mapper(readInputs())) as StateClosureResult<T>,
         )
-      : FactoryReadableClosure.create<T>(createOutput, true);
+      : createDeferredClosure<T>(createOutput, true);
 
   const hooks = new StateClosureHookRuntime(kind, closure);
 
-  clearWithDescriptorScope(getReadableClosureScope(closure), () => hooks.destroy());
+  clearWithDescriptorScope(getReadableClosureScope(closure), destroyHooks(hooks));
 
   return closure;
 };

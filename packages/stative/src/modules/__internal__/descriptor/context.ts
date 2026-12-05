@@ -11,6 +11,7 @@ type Cleanups = Cleanup | Cleanup[] | null;
 export type DescriptorScope = {
   detached: boolean;
   destroyed: boolean;
+  finalized: boolean;
   closures: Set<DestroyableLike> | null;
   detachers: Cleanups;
   resources: Cleanups;
@@ -82,6 +83,7 @@ export class DescriptorContext {
 export const createDescriptorScope = (): DescriptorScope => ({
   detached: false,
   destroyed: false,
+  finalized: false,
   closures: null,
   detachers: null,
   resources: null,
@@ -94,10 +96,22 @@ export const assertDescriptorScope = (scope: DescriptorScope) => {
 };
 
 export const clearWithDescriptorScope = (scope: DescriptorScope, cleanup: () => void) => {
+  if (scope.finalized) {
+    cleanup();
+
+    return;
+  }
+
   scope.resources = appendCleanup(scope.resources, cleanup);
 };
 
 export const detachWithDescriptorScope = (scope: DescriptorScope, detach: () => void) => {
+  if (scope.detached) {
+    detach();
+
+    return;
+  }
+
   scope.detachers = appendCleanup(scope.detachers, detach);
 };
 
@@ -121,6 +135,14 @@ export const ownReadableClosure = <T extends DestroyableLike>(
   scope: DescriptorScope,
   closure: T,
 ): T => {
+  if (scope.destroyed) {
+    if (DescriptorContext.get(closure).owners === 0) {
+      closure.destroy();
+    }
+
+    return closure;
+  }
+
   if (scope.closures?.has(closure)) {
     return closure;
   }
@@ -284,15 +306,19 @@ export const destroyDescriptorScope = (scope: DescriptorScope, destroy?: () => v
     errors = appendCleanupError(errors, error);
   }
 
-  const resources = scope.resources;
+  while (scope.resources) {
+    const resources = scope.resources;
 
-  scope.resources = null;
+    scope.resources = null;
 
-  try {
-    runCleanups(resources);
-  } catch (error) {
-    errors = appendCleanupError(errors, error);
+    try {
+      runCleanups(resources);
+    } catch (error) {
+      errors = appendCleanupError(errors, error);
+    }
   }
+
+  scope.finalized = true;
 
   if (errors) {
     throw new UnsubscriptionError(errors);
@@ -332,12 +358,16 @@ export const bindRootDescriptorScope = <T extends DestroyableLike>(
       }
     }
   } else {
-    const originalDestroy = closure.destroy.bind(closure);
-
-    context.originalDestroy = originalDestroy;
+    context.originalDestroy = closure.destroy.bind(closure);
 
     closure.destroy = () => {
-      destroyDescriptorScope(context.scope!, originalDestroy);
+      const originalDestroy = context.originalDestroy;
+
+      try {
+        destroyDescriptorScope(context.scope!, originalDestroy ?? undefined);
+      } finally {
+        context.originalDestroy = null;
+      }
     };
   }
 
