@@ -1,89 +1,178 @@
-import { isArray, isObjectLike, isPlainObject } from './guards';
+import { isObjectLike } from './guards';
 
-const cloneValue = (value: unknown, seen: WeakMap<object, unknown>): unknown => {
+const ERROR_PROPERTIES = ['name', 'message', 'cause', 'errors', 'stack'];
+const isEnumerable = Object.prototype.propertyIsEnumerable;
+
+export const cloneDeep = <T>(value: T): T => {
   if (!isObjectLike(value)) {
     return value;
   }
 
-  if (seen.has(value)) {
-    return seen.get(value);
-  }
+  const seen = new WeakMap<object, object>();
+  const pending: { source: object; target: object; boxedString?: boolean }[] = [];
 
-  if (value instanceof Date) {
-    return new Date(value.getTime());
-  }
-
-  if (value instanceof RegExp) {
-    const cloned = new RegExp(value.source, value.flags);
-
-    cloned.lastIndex = value.lastIndex;
-
-    return cloned;
-  }
-
-  if (value instanceof ArrayBuffer) {
-    return value.slice(0);
-  }
-
-  if (ArrayBuffer.isView(value)) {
-    const bufferCopy = value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength);
-    const ViewCtor = value.constructor as new (buffer: ArrayBufferLike) => ArrayBufferView;
-
-    return new ViewCtor(bufferCopy);
-  }
-
-  if (isArray(value)) {
-    const cloned: unknown[] = [];
-
-    seen.set(value, cloned);
-
-    for (let index = 0; index < value.length; index += 1) {
-      cloned[index] = cloneValue(value[index], seen);
+  const copy = (source: unknown): unknown => {
+    if (!isObjectLike(source)) {
+      return source;
     }
 
-    return cloned;
-  }
+    const previous = seen.get(source);
 
-  if (value instanceof Map) {
-    const cloned = new Map<unknown, unknown>();
-
-    seen.set(value, cloned);
-
-    for (const [entryKey, entryValue] of value.entries()) {
-      cloned.set(cloneValue(entryKey, seen), cloneValue(entryValue, seen));
+    if (previous) {
+      return previous;
     }
 
-    return cloned;
-  }
+    const prototype: object | null = Object.getPrototypeOf(source);
 
-  if (value instanceof Set) {
-    const cloned = new Set<unknown>();
+    if (Array.isArray(source) || prototype === Object.prototype || prototype === null) {
+      let target: object;
 
-    seen.set(value, cloned);
+      if (Array.isArray(source)) {
+        const array: unknown[] = [];
+        array.length = source.length;
+        target = array;
+      } else {
+        target = prototype === null ? (Object.create(null) as object) : {};
+      }
 
-    for (const item of value.values()) {
-      cloned.add(cloneValue(item, seen));
+      seen.set(source, target);
+      pending.push({ source, target });
+
+      return target;
     }
 
-    return cloned;
+    let target: object;
+
+    if (source instanceof Date) {
+      target = new Date(source.getTime());
+    } else if (source instanceof RegExp) {
+      const regex = new RegExp(source.source, source.flags);
+      regex.lastIndex = source.lastIndex;
+      target = regex;
+    } else if (
+      source instanceof ArrayBuffer ||
+      (typeof SharedArrayBuffer !== 'undefined' && source instanceof SharedArrayBuffer)
+    ) {
+      target = source.slice(0);
+    } else if (ArrayBuffer.isView(source)) {
+      const buffer = copy(source.buffer) as ArrayBufferLike;
+
+      if (source instanceof DataView) {
+        target = new DataView(buffer, source.byteOffset, source.byteLength);
+      } else if (typeof Buffer !== 'undefined' && Buffer.isBuffer(source)) {
+        target = Buffer.from(buffer, source.byteOffset, source.length);
+      } else {
+        const View = source.constructor as new (
+          buffer: ArrayBufferLike,
+          byteOffset: number,
+          length: number,
+        ) => ArrayBufferView;
+        target = new View(
+          buffer,
+          source.byteOffset,
+          (source as unknown as { length: number }).length,
+        );
+      }
+    } else if (
+      source instanceof WeakMap ||
+      source instanceof WeakSet ||
+      source instanceof Promise
+    ) {
+      // The contents of opaque native objects aren't available to clone.
+      return source;
+    } else {
+      const boxedString = String.prototype.isPrototypeOf(source);
+
+      if (source instanceof Map) {
+        target = new Map();
+      } else if (source instanceof Set) {
+        target = new Set();
+      } else {
+        const boxed =
+          Number.prototype.isPrototypeOf(source) ||
+          Boolean.prototype.isPrototypeOf(source) ||
+          boxedString ||
+          prototype === BigInt.prototype ||
+          prototype === Symbol.prototype;
+
+        if (boxed) {
+          target = Object.setPrototypeOf(Object(source.valueOf()), prototype) as object;
+        } else if (source instanceof Error) {
+          target = Object.setPrototypeOf(new Error(), prototype);
+        } else {
+          target = Object.create(prototype) as object;
+        }
+      }
+
+      pending.push({ source, target, boxedString });
+    }
+
+    seen.set(source, target);
+
+    return target;
+  };
+
+  const root = copy(value) as T;
+
+  while (pending.length > 0) {
+    const { source, target, boxedString } = pending.pop()!;
+
+    if (source instanceof Map) {
+      const map = target as Map<unknown, unknown>;
+
+      for (const [key, item] of source) {
+        map.set(copy(key), copy(item));
+      }
+    } else if (source instanceof Set) {
+      const set = target as Set<unknown>;
+
+      for (const item of source) {
+        set.add(copy(item));
+      }
+    } else {
+      const record = source as Record<PropertyKey, unknown>;
+      const output = target as Record<PropertyKey, unknown>;
+
+      const keys: PropertyKey[] = Object.keys(record);
+
+      for (const key of Object.getOwnPropertySymbols(record)) {
+        if (isEnumerable.call(record, key)) {
+          keys.push(key);
+        }
+      }
+
+      for (const key of keys) {
+        if (boxedString && Object.getOwnPropertyDescriptor(output, key)?.configurable === false) {
+          continue;
+        }
+
+        const item = copy(record[key]);
+
+        if (key in output) {
+          Object.defineProperty(output, key, {
+            value: item,
+            enumerable: true,
+            configurable: true,
+            writable: true,
+          });
+        } else {
+          output[key] = item;
+        }
+      }
+
+      if (source instanceof Error) {
+        for (const key of ERROR_PROPERTIES) {
+          if (Object.hasOwn(record, key) && !isEnumerable.call(record, key)) {
+            Object.defineProperty(output, key, {
+              value: copy(record[key]),
+              configurable: true,
+              writable: true,
+            });
+          }
+        }
+      }
+    }
   }
 
-  const prototype = Object.getPrototypeOf(value) as object | null;
-  const cloned = (
-    prototype === null ? Object.create(null) : isPlainObject(value) ? {} : Object.create(prototype)
-  ) as Record<string, unknown>;
-
-  seen.set(value, cloned);
-
-  const source = value as Record<string, unknown>;
-
-  for (const key of Object.keys(source)) {
-    cloned[key] = cloneValue(source[key], seen);
-  }
-
-  return cloned;
-};
-
-export const cloneDeep = <T>(value: T): T => {
-  return cloneValue(value, new WeakMap()) as T;
+  return root;
 };

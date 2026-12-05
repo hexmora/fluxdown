@@ -9,7 +9,12 @@ import type { SanitizerRehypePluginConfig } from './type';
 
 import { BaseRehypePlugin } from '../base';
 import { RehypePluginKeys } from '../keys';
-import { createSchema, restoreFootnoteLinks } from './utils';
+import {
+  createSchema,
+  filterProperties,
+  pruneBlockedElements,
+  restoreFootnoteLinks,
+} from './utils';
 
 export type { SanitizerRehypePluginConfig } from './type';
 
@@ -37,11 +42,14 @@ export class SanitizerRehypePlugin extends BaseRehypePlugin {
     this.plugin = () => {
       const schema = createSchema(this.innerConfig);
 
-      const sanitize = rehypeSanitize(schema);
+      // The schema's protocol check is case-sensitive. Apply the normalized
+      // policy to the surviving attributes in one pass instead.
+      const sanitize = rehypeSanitize({ ...schema, protocols: {} });
 
       return (tree) => {
-        const sanitized = sanitize(tree);
+        const sanitized = sanitize(pruneBlockedElements(tree, schema));
 
+        filterProperties(sanitized, schema);
         restoreFootnoteLinks(sanitized, schema);
 
         return sanitized;

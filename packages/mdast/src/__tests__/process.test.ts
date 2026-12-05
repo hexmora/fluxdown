@@ -361,3 +361,129 @@ describe('processMdast', () => {
     expect(ast.children.map(nodeId)).toEqual(['a', 'x', 'b']);
   });
 });
+
+test.each(['pre', 'post', 'in'] as const)(
+  'boundary / MDAST shared and circular reference / %s',
+  (order) => {
+    const leafNode = leaf('leaf');
+    const shared = branch('shared', [leafNode]);
+    const parent = branch('parent', [shared]);
+    const ast = root([parent, shared]);
+    // Fail explicitly if a traversal repeatedly snapshots the same back edge.
+    let snapshots = 0;
+    Object.defineProperty(shared, 'children', {
+      get() {
+        if (++snapshots > 40) throw new Error('repeated snapshot of cyclic MDAST');
+        return [leafNode, parent];
+      },
+    });
+    const visits: string[] = [];
+
+    processMdast({
+      node: ast,
+      order,
+      runner: ({ node, break: stop }) => {
+        visits.push(nodeId(node));
+        if (visits.length > 10) stop();
+      },
+    });
+
+    expect(visits.filter((id) => id === 'root')).toHaveLength(1);
+    expect(visits.filter((id) => id === 'shared')).toHaveLength(2);
+    expect(visits.filter((id) => id === 'leaf')).toHaveLength(2);
+    expect(visits.filter((id) => id === 'parent')).toHaveLength(2);
+  },
+);
+
+test('boundary / MDAST wide tree avoids argument limits', () => {
+  const children = Array.from({ length: 140_000 }, (_, index) => leaf(String(index)));
+  let count = 0;
+  processMdast({
+    node: root(children),
+    runner: () => {
+      count += 1;
+    },
+  });
+  expect(count).toBe(children.length + 1);
+});
+
+test('boundary / MDAST detached branch descendants are skipped', () => {
+  const ast = root([leaf('first'), branch('detached', [leaf('orphan')]), leaf('last')]);
+  const visits: string[] = [];
+  processMdast({
+    node: ast,
+    runner: ({ node }) => {
+      visits.push(nodeId(node));
+      if (nodeId(node) === 'first') ast.children.splice(1, 1);
+    },
+  });
+  expect(visits).toEqual(['root', 'first', 'last']);
+});
+
+test('boundary / MDAST visit actions close when a callback throws', () => {
+  let stop: (() => void) | undefined;
+  expect(() =>
+    processMdast({
+      node: root([]),
+      runner: ({ break: action }) => {
+        stop = action;
+        throw new Error('runner error');
+      },
+    }),
+  ).toThrow('runner error');
+  expect(() => stop?.()).toThrow('processMdast: break must be called during a visit');
+});
+
+test.each([false, true])('boundary / MDAST large insertion with replace=%s', (replace) => {
+  const inserted = Array.from({ length: 140_000 }, () => leaf('inserted'));
+  const ast = root([leaf('first'), leaf('last')]);
+  const visits: string[] = [];
+
+  processMdast({
+    node: ast,
+    runner: ({ node, insertNext }) => {
+      const id = nodeId(node);
+      visits.push(id);
+
+      if (id === 'first') {
+        insertNext(inserted, replace);
+      }
+    },
+  });
+
+  expect(visits).toEqual(['root', 'first', 'last']);
+  expect(ast.children).toHaveLength(inserted.length + (replace ? 1 : 2));
+  expect(ast.children[replace ? 0 : 1]).toBe(inserted[0]);
+  expect(ast.children.at(-1)).toMatchObject({ data: { id: 'last' } });
+});
+
+test('cross / MDAST / a filtered parent skips its back edge and reports live positions', () => {
+  const shared = branch('shared', []);
+  const first = leaf('first');
+  const last = leaf('last');
+  shared.children.push(first, shared, last);
+  const visits: (string | number | undefined)[][] = [];
+
+  processMdast({
+    node: root([shared]),
+    allows: 'thematicBreak',
+    runner: ({ node, parent, index, break: stop }) => {
+      // Bound the historical cyclic traversal when the same fixture runs on origin/main.
+      if (visits.length > 3) {
+        stop();
+        return;
+      }
+
+      visits.push([nodeId(node), nodeId(parent!), index]);
+
+      if (node === first) {
+        parent!.children.unshift(leaf('new'));
+      }
+    },
+  });
+
+  expect(visits).toEqual([
+    ['first', 'shared', 0],
+    ['last', 'shared', 3],
+  ]);
+});

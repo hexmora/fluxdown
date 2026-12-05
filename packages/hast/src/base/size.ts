@@ -1,4 +1,4 @@
-import type { Root as HastRoot, RootContent } from 'hast';
+import type { Element, Root as HastRoot } from 'hast';
 
 import type { TextContent } from './text';
 
@@ -7,77 +7,101 @@ import {
   getIgnoredTableWhitespaceIndexes,
   isTableColumnDefinition,
   isTableStructureTagName,
-  isTableWhitespace,
 } from './content';
 
-type NodeEntry = {
-  node: RootContent;
-  ignoreFormattingWhitespace: boolean;
+export type HastIndexCache = {
+  lengths: WeakMap<Element, number>;
+  whitespace: WeakMap<HastRoot | Element, ReadonlySet<number> | undefined>;
+};
+
+export const createHastIndexCache = (): HastIndexCache => ({
+  lengths: new WeakMap(),
+  whitespace: new WeakMap(),
+});
+
+export const tableWhitespace = (
+  node: HastRoot | Element,
+  tagName: string | undefined,
+  cache?: HastIndexCache,
+) => {
+  if (cache?.whitespace.has(node)) {
+    return cache.whitespace.get(node);
+  }
+
+  const ignored = getIgnoredTableWhitespaceIndexes(tagName, node.children);
+
+  cache?.whitespace.set(node, ignored);
+  return ignored;
+};
+
+type Frame = {
+  node: HastRoot | Element;
+  ignored: ReadonlySet<number> | undefined;
+  index: number;
+  start: number;
 };
 
 /** Counts visible content units using the same text and table rules as sliceHast. */
-export const countHast = (root: HastRoot, text: TextContent): number => {
-  const ignoredRootWhitespace = getIgnoredTableWhitespaceIndexes(undefined, root.children);
-  const nodes: NodeEntry[] = root.children.map((node, childIndex) => ({
-    node,
-    ignoreFormattingWhitespace: ignoredRootWhitespace.includes(childIndex),
-  }));
+export const countHast = (root: HastRoot, text: TextContent, cache?: HastIndexCache): number => {
+  if (root?.type !== 'root' || !Array.isArray(root.children)) {
+    return 0;
+  }
+
+  const frames: Frame[] = [
+    { node: root, ignored: tableWhitespace(root, undefined, cache), index: 0, start: 0 },
+  ];
   let length = 0;
 
-  while (nodes.length > 0) {
-    const entry = nodes.pop();
+  while (frames.length > 0) {
+    const frame = frames[frames.length - 1]!;
 
-    if (!entry) {
-      continue;
-    }
-
-    const { node, ignoreFormattingWhitespace } = entry;
-
-    if (node.type === 'text') {
-      if (ignoreFormattingWhitespace && isTableWhitespace(node)) {
-        continue;
+    if (frame.index >= frame.node.children.length) {
+      if (frame.node.type === 'element') {
+        cache?.lengths.set(frame.node, length - frame.start);
       }
 
-      length += text.size(node);
+      frames.pop();
       continue;
     }
 
-    if (node.type !== 'element') {
+    const index = frame.index++;
+    const node = frame.node.children[index];
+
+    if (node?.type === 'text') {
+      if (!frame.ignored?.has(index)) {
+        length += text.size(node);
+      }
+
+      continue;
+    }
+
+    if (node?.type !== 'element') {
+      continue;
+    }
+
+    const known = cache?.lengths.get(node);
+
+    if (known !== undefined) {
+      length += known;
       continue;
     }
 
     const tagName = node.tagName.toLowerCase();
 
-    if (isHiddenTagName(tagName)) {
+    if (isHiddenTagName(tagName) || isTableColumnDefinition(tagName)) {
+      cache?.lengths.set(node, 0);
       continue;
     }
 
-    if (isTableColumnDefinition(tagName)) {
+    if (!Array.isArray(node.children) || node.children.length === 0) {
+      const width = isTableStructureTagName(tagName) ? 0 : 1;
+
+      cache?.lengths.set(node, width);
+      length += width;
       continue;
     }
 
-    if (node.children.length === 0) {
-      if (!isTableStructureTagName(tagName)) {
-        length += 1;
-      }
-
-      continue;
-    }
-
-    const ignoredChildWhitespace = getIgnoredTableWhitespaceIndexes(tagName, node.children);
-
-    for (let childIndex = 0; childIndex < node.children.length; childIndex += 1) {
-      const child = node.children[childIndex];
-
-      if (!child) {
-        continue;
-      }
-
-      nodes.push({
-        node: child,
-        ignoreFormattingWhitespace: ignoredChildWhitespace.includes(childIndex),
-      });
-    }
+    frames.push({ node, ignored: tableWhitespace(node, tagName, cache), index: 0, start: length });
   }
 
   return length;
