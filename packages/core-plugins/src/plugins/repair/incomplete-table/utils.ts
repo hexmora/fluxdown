@@ -230,7 +230,11 @@ const hasHeaderPipe = (ranges: ChildRange[], line: SourceLine): boolean => {
   return false;
 };
 
-const getChildSourceOffset = (parent: Parent, child: Parent): number | undefined => {
+const getChildSourceOffset = (
+  parent: Parent,
+  child: Parent,
+  quoteDepth = 0,
+): number | undefined => {
   const source = parent.data?.source;
 
   if (!isString(source)) {
@@ -259,7 +263,9 @@ const getChildSourceOffset = (parent: Parent, child: Parent): number | undefined
         ? /^[\s>]*$/.test(gap)
         : parent.type === 'listItem' && offset === 0
           ? /^[ \t]*(?:[-+*]|\d+[.)])[ \t]+$/.test(gap)
-          : /^\s*$/.test(gap);
+          : quoteDepth > 0
+            ? /^[\s>]*$/.test(gap)
+            : /^\s*$/.test(gap);
 
     if (!allowed) {
       return;
@@ -288,8 +294,14 @@ const getSourceTail = (
     return;
   }
 
-  for (const parent of [container, ...parents]) {
-    const start = getChildSourceOffset(parent, branch);
+  const ancestors = [container, ...parents];
+
+  for (let index = 0; index < ancestors.length; index += 1) {
+    const parent = ancestors[index]!;
+    const quoteDepth = ancestors
+      .slice(index)
+      .filter((ancestor) => ancestor.type === 'blockquote').length;
+    const start = getChildSourceOffset(parent, branch, quoteDepth);
 
     const raw = parent.data?.source;
 

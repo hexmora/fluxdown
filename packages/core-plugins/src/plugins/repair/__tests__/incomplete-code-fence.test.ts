@@ -3,6 +3,14 @@ import type { Root } from 'mdast';
 import { PluginPriority } from '@fluxdown/types';
 import { first, last } from 'lodash-es';
 
+import {
+  getAstProcessorByPlugins,
+  parseMarkdown,
+  stripPositions,
+  walkMdast,
+} from '../../remark/__tests__/utils';
+import { ApplyRepairsRemarkPlugin } from '../../remark/apply-repairs';
+import { SyntaxPolicyRemarkPlugin } from '../../remark/syntax-policy';
 import { IncompleteCodeFenceRepairPlugin } from '../incomplete-code-fence';
 import { paragraph, repairMarkdown, root, runRepairs } from './utils';
 
@@ -105,5 +113,102 @@ describe('IncompleteCodeFenceRepairPlugin', () => {
     expect(repairMarkdown(source, new IncompleteCodeFenceRepairPlugin())).toEqual(
       repairMarkdown(source, []),
     );
+  });
+
+  test.each([
+    ['  ```\n  中文🙂\n', '  ', '    ', '``', '  ``'],
+    ['> - item\r\n>\r\n>    ~~~~~\r\n>    中文🙂\r\n', '>      ', '>       ', '~~~', '   ~~~'],
+    ['- > item\n  >\n  >  ````\n  >  中文🙂\n', '  >    ', '  >     ', '```', '   ```'],
+    ['  ````\r  中文🙂\r', '   ', '\t', '``', '  ``'],
+    ['```\n中文🙂\n', '   ', '    ', '``', '    ``'],
+    ['    - item\n\n      ```\n      中文🙂\n', '      ', '          ', '``', '    ``'],
+  ])(
+    'follows actual indentedCode policy for opening and closing fences: %j',
+    (start, validIndent, literalIndent, marker, literal) => {
+      const eol = /\r\n|\r|\n/.exec(start)?.[0];
+
+      const code = (tail: string, indentedCode: boolean) => {
+        const values: string[] = [];
+
+        walkMdast(
+          parseMarkdown(start + tail, [
+            new SyntaxPolicyRemarkPlugin({ indentedCode }),
+            new ApplyRepairsRemarkPlugin({
+              plugins: [new IncompleteCodeFenceRepairPlugin()],
+              ending: true,
+              safe: false,
+            }),
+          ]),
+          (node) => {
+            if (node.type === 'code') {
+              values.push(node.value);
+            }
+          },
+        );
+
+        return values;
+      };
+
+      if (!start.startsWith('    ')) {
+        expect(code(validIndent + marker, true)).toEqual(['中文🙂']);
+        expect(code(literalIndent + marker, true)).toEqual(['中文🙂' + eol + literal]);
+      }
+
+      expect(code(literalIndent + marker, false)).toEqual(['中文🙂']);
+    },
+  );
+
+  test.each([
+    '   ```\n   code\n\t``',
+    ' ```\n code\n \t``',
+    '>    ```\n>    code\n>     ``',
+    '  - item\n\n       ```\n       code\n        ``',
+    '- outer\n  - inner\n\n       ```\n       code\n        ``',
+    '- - item\n\n       ```\n       code\n        ``',
+  ])('falls back to pure provenance when positions and parser capture are absent: %s', (source) => {
+    const original = stripPositions(repairMarkdown(source, []));
+
+    expect(runRepairs(original, new IncompleteCodeFenceRepairPlugin())).toEqual(original);
+    expect(runRepairs(structuredClone(original), new IncompleteCodeFenceRepairPlugin())).toEqual(
+      original,
+    );
+  });
+
+  test.each([
+    '- item\n\n  ```\n  code\n\t``',
+    '  - ```\n    code\n    ``',
+    '- - ```\n    code\n    ``',
+    '>\t```\n>\tcode\n>\t``',
+  ])('recognizes container indentation and tab stops without parser capture: %s', (source) => {
+    const values: string[] = [];
+
+    walkMdast(repairMarkdown(source, new IncompleteCodeFenceRepairPlugin()), (node) => {
+      if (node.type === 'code') {
+        values.push(node.value);
+      }
+    });
+
+    expect(values).toEqual(['code']);
+  });
+
+  test('preserves a configured mdast line-prefix handler', () => {
+    const linePrefix = jest.fn();
+    const processor = getAstProcessorByPlugins({
+      remarks: [
+        new ApplyRepairsRemarkPlugin({
+          ending: true,
+          plugins: [new IncompleteCodeFenceRepairPlugin()],
+          safe: false,
+        }),
+      ],
+    });
+
+    Object.assign(processor.data(), { fromMarkdownExtensions: [{ exit: { linePrefix } }] });
+
+    const source = '  ```\n  body\n    ``';
+    const tree = processor.runSync(processor.parse(source), source);
+
+    expect(linePrefix).toHaveBeenCalled();
+    expect(tree).toMatchObject({ children: [{ type: 'code', value: 'body\n  ``' }] });
   });
 });

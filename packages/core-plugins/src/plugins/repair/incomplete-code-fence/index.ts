@@ -32,7 +32,7 @@ export class IncompleteCodeFenceRepairPlugin extends BaseRepairPlugin {
     }
 
     if (isRepairNodeType(node, 'code')) {
-      const value = getIncompleteFenceValue(node);
+      const value = getIncompleteFenceValue(node, parents);
 
       if (value !== undefined) {
         node.value = value;

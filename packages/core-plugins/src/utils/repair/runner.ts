@@ -10,6 +10,7 @@ import {
 import { PluginPriority } from '@fluxdown/types';
 import { has, isEmpty, isFunction, sortBy } from '@fluxdown/utils';
 
+import { enterOpenRepairPhrasingPass } from './open-phrasing';
 import { RepairSourceTracker } from './source';
 
 type RepairProcessOptions<T extends Parent | RootContent> = OmitWithType<
@@ -239,6 +240,8 @@ export const runOrderedRepairPlugins = <T extends Parent | RootContent>({
 
   let cleanups: RepairPluginCleanup[] | null = null;
 
+  const leaveOpenPhrasing = enterOpenRepairPhrasingPass();
+
   try {
     for (const plugin of plugins) {
       const cleanup = plugin.prepare(node);
@@ -257,8 +260,12 @@ export const runOrderedRepairPlugins = <T extends Parent | RootContent>({
       });
     }
   } finally {
-    if (cleanups) {
-      releaseRepairPass(cleanups);
+    try {
+      if (cleanups) {
+        releaseRepairPass(cleanups);
+      }
+    } finally {
+      leaveOpenPhrasing();
     }
   }
 };
