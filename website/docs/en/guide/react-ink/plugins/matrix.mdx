@@ -1,0 +1,61 @@
+import { PluginTag, PresetCheck } from '../../../../../components';
+
+# Plugin matrix - Fluxdown React Ink {#plugin-matrix}
+
+## Choose a component
+
+| Component      | Entry                                               | Default features                                                                                 |
+| -------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `Fluxdown`     | `@fluxdown/react-ink` or `@fluxdown/react-ink/full` | Adds lazy Prism syntax highlighting, Unicode TeX math, CJK emphasis, and Emoji shortcodes.       |
+| `FluxdownLite` | `@fluxdown/react-ink/lite`                          | Core Markdown, tables, task lists, images, and streaming effects; code and math keep raw source. |
+| `FluxdownRaw`  | `@fluxdown/react-ink/raw`                           | Provide the complete `plugins` set yourself.                                                     |
+
+Full lazy-loads PrismJS on demand for fenced code blocks and formats TeX formulas into Unicode notation (`α`, `∑`, `x²`, `√`). Math requires `build.tex`, which defaults to `false`.
+
+Optional `CodeShikiPlugin` uses Shiki's JavaScript regex engine (`shiki/core`) for TextMate grammar highlighting without WASM initialization. Pass it in `plugins` to replace Prism.
+
+## All plugins
+
+Composition includes inherited plugin types. A check marks a direct preset entry. Full's highlighter and formula plugins inherit the basic Code and Tex behavior.
+
+| Plugin               | Composition                                           | Package                                 |      Lite       |      Full       |
+| -------------------- | ----------------------------------------------------- | --------------------------------------- | :-------------: | :-------------: |
+| `BlockquotePlugin`   | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `BreakLinePlugin`    | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `CjkPlugin`          | <PluginTag type="remark" />                           | <PluginTag type="react-base-plugins" /> |                 | <PresetCheck /> |
+| `CodePlugin`         | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> |                 |
+| `CodePrismPlugin`    | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  |                 | <PresetCheck /> |
+| `CodeShikiPlugin`    | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  |                 |                 |
+| `EffectChunkPlugin`  | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `EffectScalePlugin`  | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `EffectShadPlugin`   | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `EffectSuffixPlugin` | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `EmojiPlugin`        | <PluginTag type="remark" />                           | <PluginTag type="react-base-plugins" /> |                 | <PresetCheck /> |
+| `EmphasisPlugin`     | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `FallbackPlugin`     | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `HeadingPlugin`      | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `ImagePlugin`        | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `LinkPlugin`         | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `ListPlugin`         | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `ParagraphPlugin`    | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `PatchPlugin`        | <PluginTag type="render" />                           | <PluginTag type="react-base-plugins" /> | <PresetCheck /> | <PresetCheck /> |
+| `StrongPlugin`       | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `TablePlugin`        | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `TexPlugin`          | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> |                 |
+| `TexUnicodePlugin`   | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  |                 | <PresetCheck /> |
+
+### Packages and imports
+
+- <PluginTag type="react-ink-plugins" /> means `@fluxdown/react-ink-plugins`,
+  with Ink terminal slots and their composite plugins.
+- <PluginTag type="react-base-plugins" /> means `@fluxdown/react-base-plugins`,
+  with plugins independent of the presentation platform.
+
+> Import from `<package>/plugins/<plugin-directory>`. Remove `Plugin` from the export name and convert it to lowercase words separated by hyphens: `CodeShikiPlugin` becomes `code-shiki`.
+
+```tsx
+import { CodeShikiPlugin } from '@fluxdown/react-ink-plugins/plugins/code-shiki';
+import { CjkPlugin } from '@fluxdown/react-base-plugins/plugins/cjk';
+```
+
+Extend either preset through the `plugins` prop. See [composite plugins](./aggregate.md) for configuration and composition.

@@ -39,7 +39,7 @@ export const imageRepairs = (
 
 选择应用使用的渲染库：
 
-<FrameworkCodeTabs frameworks={['React', 'Vue', 'Svelte', 'Angular', 'React Native', 'React Lynx', 'Vue Lynx', 'Solid', 'Taro', 'uni-app']}>
+<FrameworkCodeTabs frameworks={['React', 'Vue', 'Svelte', 'Angular', 'React Native', 'React Ink', 'React Lynx', 'Vue Lynx', 'Solid', 'Taro', 'uni-app']}>
 
 ```tsx
 import { Fluxdown } from 'fluxdown';
@@ -130,6 +130,27 @@ export class Message {
 
 ```tsx
 import { Fluxdown } from '@fluxdown/react-native';
+
+import { imageRepairs } from './image-repairs';
+
+type MessageProps = {
+  text: string;
+  hideIncompleteImages: boolean;
+};
+
+export function Message({ text, hideIncompleteImages }: MessageProps) {
+  return (
+    <Fluxdown
+      streaming
+      text={text}
+      plugins={{ repairs: imageRepairs(hideIncompleteImages) }}
+    />
+  );
+}
+```
+
+```tsx
+import { Fluxdown } from '@fluxdown/react-ink';
 
 import { imageRepairs } from './image-repairs';
 

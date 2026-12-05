@@ -50,7 +50,7 @@ Choose your framework above each example. Pass the Core example’s `mappers` to
 
 Enabling `streaming` uses spring smoothing by default:
 
-<FrameworkCodeTabs frameworks={['Core', 'React', 'Vue', 'Svelte', 'Angular', 'React Native', 'React Lynx', 'Vue Lynx', 'Solid', 'Taro', 'uni-app']}>
+<FrameworkCodeTabs frameworks={['Core', 'React', 'Vue', 'Svelte', 'Angular', 'React Native', 'React Ink', 'React Lynx', 'Vue Lynx', 'Solid', 'Taro', 'uni-app']}>
 
 ```ts
 import type { MapperPluggable } from '@fluxdown/core';
@@ -137,6 +137,19 @@ export function Message({ text, isStreaming }: MessageProps) {
 ```
 
 ```tsx
+import { Fluxdown } from '@fluxdown/react-ink';
+
+type MessageProps = {
+  text: string;
+  isStreaming: boolean;
+};
+
+export function Message({ text, isStreaming }: MessageProps) {
+  return <Fluxdown streaming={isStreaming} text={text} />;
+}
+```
+
+```tsx
 import { Fluxdown } from '@fluxdown/react-lynx';
 
 type MessageProps = {
@@ -208,7 +221,7 @@ defineProps<MessageProps>();
 
 You can also select the interpolation explicitly and add an [animation effect](./animation/index.mdx):
 
-<FrameworkCodeTabs frameworks={['Core', 'React', 'Vue', 'Svelte', 'Angular', 'React Native', 'React Lynx', 'Vue Lynx', 'Solid', 'Taro', 'uni-app']}>
+<FrameworkCodeTabs frameworks={['Core', 'React', 'Vue', 'Svelte', 'Angular', 'React Native', 'React Ink', 'React Lynx', 'Vue Lynx', 'Solid', 'Taro', 'uni-app']}>
 
 ```ts
 import type { MapperPluggable } from '@fluxdown/core';
@@ -332,6 +345,26 @@ export function Message({ text }: MessageProps) {
 ```
 
 ```tsx
+import { Fluxdown } from '@fluxdown/react-ink';
+
+type MessageProps = {
+  text: string;
+};
+
+export function Message({ text }: MessageProps) {
+  return (
+    <Fluxdown
+      streaming={{
+        smooth: { enabled: true, driver: 'interval', interpolation: 'spring' },
+        effect: 'shad',
+      }}
+      text={text}
+    />
+  );
+}
+```
+
+```tsx
 import { Fluxdown } from '@fluxdown/react-lynx';
 
 type MessageProps = {
@@ -435,4 +468,4 @@ defineProps<MessageProps>();
 
 Always pass the complete text received so far to `text`. Setting `streaming` to `false` reveals the remaining buffer immediately. Keep smoothing enabled if you want the remaining content to finish appearing gradually.
 
-Core uses the same `Smooth` mapper to produce trimmed content blocks, so the renderer does not need to schedule character updates. See [Core state and updates](../../core/streaming.md#enable-smooth-output) for integration and your framework’s configuration for all options: [React](../../react/configuration.md#streamingsmooth), [Vue](../../vue/configuration.md#streamingsmooth), [Svelte](../../svelte/configuration.md), [Angular](../../angular/configuration.md#streamingsmooth), [React Native](../../react-native/configuration.md), [React Lynx](../../react-lynx/configuration.md), [Vue Lynx](../../vue-lynx/configuration.md), [Solid](../../solid/configuration.md#streamingsmooth), [Taro](../../taro/configuration.md), or [Uni App](../../uni-app/configuration.md#streamingsmooth).
+Core uses the same `Smooth` mapper to produce trimmed content blocks, so the renderer does not need to schedule character updates. See [Core state and updates](../../core/streaming.md#enable-smooth-output) for integration and your framework’s configuration for all options: [React](../../react/configuration.md#streamingsmooth), [Vue](../../vue/configuration.md#streamingsmooth), [Svelte](../../svelte/configuration.md), [Angular](../../angular/configuration.md#streamingsmooth), [React Native](../../react-native/configuration.md), [React Ink](../../react-ink/configuration.md), [React Lynx](../../react-lynx/configuration.md), [Vue Lynx](../../vue-lynx/configuration.md), [Solid](../../solid/configuration.md#streamingsmooth), [Taro](../../taro/configuration.md), or [Uni App](../../uni-app/configuration.md#streamingsmooth).

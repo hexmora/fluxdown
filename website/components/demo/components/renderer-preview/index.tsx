@@ -9,6 +9,7 @@ import type { RendererPreviewProps } from './type';
 import { useLocale } from '../../../hooks';
 import { AngularPreview } from './components/angular-preview';
 import { LynxPreview } from './components/lynx-preview';
+import { ReactInkPreview } from './components/react-ink-preview';
 import { SolidPreview } from './components/solid-preview';
 import { SveltePreview } from './components/svelte-preview';
 import { TaroPreview } from './components/taro-preview';
@@ -83,6 +84,12 @@ export const RendererPreview = ({
 
   if (renderer === 'react-native') {
     return <FluxdownNative key={cycle} {...props} />;
+  }
+
+  if (renderer === 'react-ink') {
+    return (
+      <ReactInkPreview build={build} dark={dark} key={cycle} streaming={streaming} text={text} />
+    );
   }
 
   if (renderer === 'uni-app') {

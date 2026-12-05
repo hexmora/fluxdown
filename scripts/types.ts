@@ -71,6 +71,10 @@ export interface ReactNativeCheckResult {
   packages: string[];
 }
 
+export interface ReactInkCheckResult {
+  packages: string[];
+}
+
 export interface UniAppCheckResult {
   specifiers: string[];
 

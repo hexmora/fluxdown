@@ -49,6 +49,12 @@
   },
   {
     "type": "dir",
+    "name": "react-ink",
+    "label": "React Ink",
+    "collapsed": true
+  },
+  {
+    "type": "dir",
     "name": "react-lynx",
     "label": "React Lynx",
     "collapsed": true
