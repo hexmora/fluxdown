@@ -116,6 +116,10 @@ export const Home = () => {
               <strong>React Native</strong>
               <span>{copy.react}</span>
             </Link>
+            <Link className={styles.frameworkCard} href={href('/guide/react-ink/quick-start')}>
+              <strong>React Ink</strong>
+              <span>{copy.react}</span>
+            </Link>
             <Link className={styles.frameworkCard} href={href('/guide/react-lynx/quick-start')}>
               <strong>React Lynx</strong>
               <span>{copy.react}</span>

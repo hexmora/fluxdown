@@ -1,0 +1,107 @@
+{
+  "name": "@fluxdown/react-ink",
+  "version": "0.1.0",
+  "description": "Streaming Markdown renderer for React Ink terminal AI chat, with terminal components, syntax repair, and smooth output.",
+  "keywords": [
+    "ai-chat",
+    "cli",
+    "hast",
+    "ink",
+    "llm",
+    "markdown",
+    "markdown-renderer",
+    "react",
+    "react-ink",
+    "renderer",
+    "streaming",
+    "streaming-markdown",
+    "terminal",
+    "tui"
+  ],
+  "homepage": "https://fluxdown.dev/guide/react-ink/quick-start.html",
+  "bugs": {
+    "url": "https://github.com/hexmora/fluxdown/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hexmora/fluxdown.git",
+    "directory": "packages/react-ink"
+  },
+  "files": [
+    "dist/esm",
+    "CHANGELOG.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./src/packs/full/index.tsx",
+  "module": "./src/packs/full/index.tsx",
+  "types": "./src/packs/full/index.tsx",
+  "exports": {
+    ".": "./src/packs/full/index.tsx",
+    "./*": "./src/packs/*/index.tsx"
+  },
+  "publishConfig": {
+    "main": "./dist/esm/full.js",
+    "module": "./dist/esm/full.js",
+    "types": "./dist/esm/packs/full/index.d.ts",
+    "exports": {
+      ".": {
+        "import": {
+          "types": "./dist/esm/packs/full/index.d.ts",
+          "default": "./dist/esm/full.js"
+        }
+      },
+      "./full": {
+        "import": {
+          "types": "./dist/esm/packs/full/index.d.ts",
+          "default": "./dist/esm/full.js"
+        }
+      },
+      "./lite": {
+        "import": {
+          "types": "./dist/esm/packs/lite/index.d.ts",
+          "default": "./dist/esm/lite.js"
+        }
+      },
+      "./raw": {
+        "import": {
+          "types": "./dist/esm/packs/raw/index.d.ts",
+          "default": "./dist/esm/raw.js"
+        }
+      }
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rslib build",
+    "lint": "oxlint .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "prepack": "tsx ../../scripts/check-package.ts --source"
+  },
+  "dependencies": {
+    "@fluxdown/react-base": "workspace:^",
+    "@fluxdown/react-base-plugins": "workspace:^",
+    "@fluxdown/react-ink-plugins": "workspace:^",
+    "@fluxdown/utils": "workspace:^"
+  },
+  "devDependencies": {
+    "@rslib/core": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "expect-type": "catalog:",
+    "ink": "catalog:",
+    "oxlint": "catalog:",
+    "react": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "ink": "catalog:react-ink-peer",
+    "react": "catalog:react-ink-peer"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

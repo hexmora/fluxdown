@@ -5,6 +5,7 @@ export const CODE_FRAMEWORKS = [
   'Svelte',
   'Angular',
   'React Native',
+  'React Ink',
   'React Lynx',
   'Vue Lynx',
   'Solid',

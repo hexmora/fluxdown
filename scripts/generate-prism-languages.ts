@@ -34,13 +34,19 @@ const source = (native: boolean) =>
   ].join('\n');
 
 await Promise.all(
-  ['react-plugins', 'react-lynx-plugins', 'vue-plugins', 'vue-lynx-plugins'].map((name) =>
+  [
+    'react-plugins',
+    'react-ink-plugins',
+    'react-lynx-plugins',
+    'vue-plugins',
+    'vue-lynx-plugins',
+  ].map((name) =>
     writeFile(
       new URL(
         `../packages/${name}/src/plugins/code-prism/slot/code-prism/renderer/languages.ts`,
         import.meta.url,
       ),
-      source(name.includes('lynx')),
+      source(name.includes('lynx') || name === 'react-ink-plugins'),
     ),
   ),
 );

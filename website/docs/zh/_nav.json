@@ -31,6 +31,11 @@
         "activeMatch": "/guide/react-native/"
       },
       {
+        "text": "React Ink",
+        "link": "/guide/react-ink/quick-start",
+        "activeMatch": "/guide/react-ink/"
+      },
+      {
         "text": "React Lynx",
         "link": "/guide/react-lynx/quick-start",
         "activeMatch": "/guide/react-lynx/"

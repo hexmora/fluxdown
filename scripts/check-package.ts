@@ -133,6 +133,10 @@ export function isSveltePackage(name: string): boolean {
   return name === '@fluxdown/svelte' || name === '@fluxdown/svelte-plugins';
 }
 
+export function isReactInkPackage(name: string): boolean {
+  return name === '@fluxdown/react-ink' || name === '@fluxdown/react-ink-plugins';
+}
+
 export async function readManifest(directory: string): Promise<PackageManifest> {
   return JSON.parse(
     await readFile(path.join(directory, 'package.json'), 'utf8'),
@@ -197,6 +201,20 @@ async function checkExports(directory: string, source = false): Promise<PackageM
       assert(
         resolveExport(value, ['types', 'import'])?.endsWith('.d.ts'),
         `${label}${entry}: missing uni-app declarations`,
+      );
+
+      continue;
+    }
+
+    if (isReactInkPackage(manifest.name)) {
+      assert(
+        resolveExport(value, ['import'])?.endsWith('.js'),
+        `${label}${entry}: React Ink libraries must provide ESM runtime entries`,
+      );
+
+      assert(
+        resolveExport(value, ['types', 'import'])?.endsWith('.d.ts'),
+        `${label}${entry}: missing React Ink declarations`,
       );
 
       continue;

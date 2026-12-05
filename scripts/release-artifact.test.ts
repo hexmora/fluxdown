@@ -558,3 +558,23 @@ for (const evidence of [
     assert.throws(() => validateReleaseManifest(artifact));
   });
 }
+
+test('accepts React Ink-only artifacts after the packed React Ink consumer passed', () => {
+  const artifact = manifest(['@fluxdown/react-ink', '@fluxdown/react-ink-plugins']);
+
+  artifact.verification = {
+    nodeEntries: 0,
+    browser: [],
+    reactInk: { packages: ['@fluxdown/react-ink', '@fluxdown/react-ink-plugins'] },
+  };
+
+  assert.equal(validateReleaseManifest(artifact), artifact);
+});
+
+test('requires React Ink verification even when Node entries passed', () => {
+  const artifact = manifest(['fluxdown', '@fluxdown/react-ink']);
+
+  artifact.verification = { nodeEntries: 10, browser: [] };
+
+  assert.throws(() => validateReleaseManifest(artifact), /Invalid React Ink verification/);
+});

@@ -87,6 +87,12 @@ export class Message {
       code: getComponentExample('@fluxdown/react-native', comment),
     },
     {
+      framework: 'React Ink',
+      renderer: 'react-ink',
+      lang: 'tsx',
+      code: getComponentExample('@fluxdown/react-ink', comment),
+    },
+    {
       framework: 'React Lynx',
       renderer: 'react-lynx',
       lang: 'tsx',

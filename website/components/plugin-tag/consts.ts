@@ -13,6 +13,7 @@ export const PLUGIN_TAG_LABELS = {
   'vue-plugins': 'vue-plugins',
   'react-plugins': 'react-plugins',
   'react-native-plugins': 'react-native-plugins',
+  'react-ink-plugins': 'react-ink-plugins',
   'react-base-plugins': 'react-base-plugins',
   'vue-base-plugins': 'vue-base-plugins',
   'svelte-plugins': 'svelte-plugins',
