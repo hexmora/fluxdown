@@ -13,7 +13,7 @@ Switch the content type to inspect different endings. Pause or replay the stream
 
 Choose your framework above each example. Pass the Core example’s `mappers` to the [Core inputs](../../../core/quick-start.md) to enable the mappers explicitly. Components enable the same effects through `streaming.effect` and include their visual renderers.
 
-<FrameworkCodeTabs frameworks={['Core', 'React', 'Vue', 'Svelte', 'Angular', 'React Native', 'React Lynx', 'Vue Lynx', 'Solid', 'Taro', 'uni-app']}>
+<FrameworkCodeTabs frameworks={['Core', 'React', 'Vue', 'Svelte', 'Angular', 'React Native', 'React Ink', 'React Lynx', 'Vue Lynx', 'Solid', 'Taro', 'uni-app']}>
 
 ```ts
 import type { MapperPluggable } from '@fluxdown/core';
@@ -97,6 +97,23 @@ export class Message {
 
 ```tsx
 import { Fluxdown } from '@fluxdown/react-native';
+
+type MessageProps = {
+  text: string;
+};
+
+export function Message({ text }: MessageProps) {
+  return (
+    <Fluxdown
+      streaming={{ effect: ['suffix', { type: 'cursor' }] }}
+      text={text}
+    />
+  );
+}
+```
+
+```tsx
+import { Fluxdown } from '@fluxdown/react-ink';
 
 type MessageProps = {
   text: string;
@@ -203,7 +220,7 @@ Use `type: 'dot'` for a circular marker. `effect: 'suffix'` uses the block curso
 
 The marker remains visible while the effect is enabled. Set `streaming` to `false` when the response finishes, or set the suffix's `enabled` option to `false` to keep other streaming behavior active:
 
-<FrameworkCodeTabs frameworks={['Core', 'React', 'Vue', 'Svelte', 'Angular', 'React Native', 'React Lynx', 'Vue Lynx', 'Solid', 'Taro', 'uni-app']}>
+<FrameworkCodeTabs frameworks={['Core', 'React', 'Vue', 'Svelte', 'Angular', 'React Native', 'React Ink', 'React Lynx', 'Vue Lynx', 'Solid', 'Taro', 'uni-app']}>
 
 ```ts
 import type { MapperPluggable } from '@fluxdown/core';
@@ -307,6 +324,27 @@ export class Message {
 
 ```tsx
 import { Fluxdown } from '@fluxdown/react-native';
+
+type MessageProps = {
+  text: string;
+  isStreaming: boolean;
+};
+
+export function Message({ text, isStreaming }: MessageProps) {
+  return (
+    <Fluxdown
+      streaming={{
+        smooth: true,
+        effect: ['suffix', { type: 'dot', enabled: isStreaming }],
+      }}
+      text={text}
+    />
+  );
+}
+```
+
+```tsx
+import { Fluxdown } from '@fluxdown/react-ink';
 
 type MessageProps = {
   text: string;
@@ -434,7 +472,7 @@ defineProps<MessageProps>();
 
 Combine the marker with an entrance effect:
 
-<FrameworkCodeTabs frameworks={['Core', 'React', 'Vue', 'Svelte', 'Angular', 'React Native', 'React Lynx', 'Vue Lynx', 'Solid', 'Taro', 'uni-app']}>
+<FrameworkCodeTabs frameworks={['Core', 'React', 'Vue', 'Svelte', 'Angular', 'React Native', 'React Ink', 'React Lynx', 'Vue Lynx', 'Solid', 'Taro', 'uni-app']}>
 
 ```ts
 import type { MapperPluggable } from '@fluxdown/core';
@@ -520,6 +558,23 @@ export class Message {
 
 ```tsx
 import { Fluxdown } from '@fluxdown/react-native';
+
+type MessageProps = {
+  text: string;
+};
+
+export function Message({ text }: MessageProps) {
+  return (
+    <Fluxdown
+      streaming={{ effect: ['scale', ['suffix', { type: 'dot' }]] }}
+      text={text}
+    />
+  );
+}
+```
+
+```tsx
+import { Fluxdown } from '@fluxdown/react-ink';
 
 type MessageProps = {
   text: string;
@@ -840,6 +895,55 @@ import {
 import { BaseReactRenderPlugin } from '@fluxdown/react-native-plugins/base';
 import { SuffixRenderer } from '@fluxdown/react-native-plugins/plugins/effect-suffix';
 import { Fluxdown } from '@fluxdown/react-native';
+
+class SmileRenderPlugin extends BaseReactRenderPlugin {
+  static readonly key = 'render-smile';
+
+  match({ node }: ReactRenderMatchParams) {
+    return isSuffixNode(node) && node.properties[SUFFIX_DATA_ATTR] === 'smile';
+  }
+
+  render({ node }: ReactRenderParams) {
+    if (!isSuffixNode(node) || node.properties[SUFFIX_DATA_ATTR] !== 'smile') {
+      return null;
+    }
+
+    return (
+      <SuffixRenderer Raw={null} type="smile">
+        🙂
+      </SuffixRenderer>
+    );
+  }
+}
+
+type MessageProps = {
+  text: string;
+};
+
+export function Message({ text }: MessageProps) {
+  return (
+    <Fluxdown
+      plugins={{ renders: [SmileRenderPlugin] }}
+      streaming={{ effect: ['suffix', { type: 'smile' }] }}
+      text={text}
+    />
+  );
+}
+```
+
+```tsx
+import type {
+  ReactRenderMatchParams,
+  ReactRenderParams,
+} from '@fluxdown/react-ink-plugins/base';
+
+import {
+  isSuffixNode,
+  SUFFIX_DATA_ATTR,
+} from '@fluxdown/core-plugins/plugins/mapper/suffix';
+import { BaseReactRenderPlugin } from '@fluxdown/react-ink-plugins/base';
+import { SuffixRenderer } from '@fluxdown/react-ink-plugins/plugins/effect-suffix';
+import { Fluxdown } from '@fluxdown/react-ink';
 
 class SmileRenderPlugin extends BaseReactRenderPlugin {
   static readonly key = 'render-smile';

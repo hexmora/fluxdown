@@ -6,6 +6,8 @@ dependsOn:
   - angular-plugins
   - core
   - core-plugins
+  - react-ink
+  - react-ink-plugins
   - react-lynx
   - vue-lynx
   - react
@@ -30,6 +32,7 @@ fileGroups:
     - scripts/benchmark-repair/**/*
     - theme/**/*
     - seo/**/*
+    - react-ink/**/*
     - react-lynx/**/*
     - vue-lynx/**/*
     - uni-app/**/*

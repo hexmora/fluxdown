@@ -32,6 +32,7 @@ import {
   publicEntries,
   readManifest,
 } from './check-package.ts';
+import { checkReactInkPacks, REACT_INK_PACKAGES } from './check-react-ink-packs.ts';
 import { checkReactNativePacks, REACT_NATIVE_PACKAGES } from './check-react-native-packs.ts';
 import { checkReactPacks } from './check-react-packs.ts';
 import { checkSvelteConsumer } from './check-svelte-consumer.ts';
@@ -325,9 +326,15 @@ async function verifyConsumer(artifacts: PackageArtifact[]) {
     REACT_NATIVE_PACKAGES.includes(manifest.name),
   );
 
+  const reactInkArtifacts = artifacts.filter(({ manifest }) =>
+    REACT_INK_PACKAGES.includes(manifest.name),
+  );
+
   const nodeArtifacts = artifacts.filter(
     ({ manifest }) =>
-      !REACT_NATIVE_PACKAGES.includes(manifest.name) && !isAngularPackage(manifest.name),
+      !REACT_NATIVE_PACKAGES.includes(manifest.name) &&
+      !REACT_INK_PACKAGES.includes(manifest.name) &&
+      !isAngularPackage(manifest.name),
   );
 
   const consumer = await mkdtemp(path.join(tmpdir(), 'fluxdown-consumer-'));
@@ -344,7 +351,7 @@ async function verifyConsumer(artifacts: PackageArtifact[]) {
           nodeArtifacts.map((artifact) => [artifact.manifest.name, `file:${artifact.tarball}`]),
         ),
         overrides: Object.fromEntries(
-          [...nodeArtifacts, ...nativeArtifacts].map((artifact) => [
+          [...nodeArtifacts, ...nativeArtifacts, ...reactInkArtifacts].map((artifact) => [
             artifact.manifest.name,
             `$${artifact.manifest.name}`,
           ]),
@@ -772,7 +779,7 @@ createElement(FluxdownBase, { ...props, theme: 'light' });
 
     const uniApp = await checkUniAppConsumer(consumer, artifacts);
 
-    if (specifiers.includes('fluxdown') || nativeArtifacts.length) {
+    if (specifiers.includes('fluxdown') || nativeArtifacts.length || reactInkArtifacts.length) {
       if (taroSpecifiers.length) {
         // Taro 4 requires React 18 types; keep the React 19 dependency tree separate.
         const consumerManifest = await readManifest(consumer);
@@ -868,6 +875,39 @@ createElement(FluxdownBase, { ...props, theme: 'light' });
       run('pnpm', ['exec', 'tsc', '-p', path.join(consumer, 'tsconfig.native.json')]);
     }
 
+    if (reactInkArtifacts.length) {
+      const inkPackages = reactInkArtifacts.map(({ tarball }) => tarball);
+
+      if (!reactInkArtifacts.some(({ manifest }) => manifest.name === '@fluxdown/react-ink')) {
+        const { name, version } = await readManifest(path.join(root, 'packages/react-ink'));
+
+        inkPackages.push(`${name}@${version}`);
+      }
+
+      run(
+        'npm',
+        [
+          'install',
+          '--ignore-scripts',
+          '--no-audit',
+          '--no-fund',
+          '--no-package-lock',
+          ...inkPackages,
+          'ink@^8.0.0',
+        ],
+        { cwd: consumer },
+      );
+
+      checkInstalled(
+        JSON.parse(run('npm', ['ls', '--all', '--json'], { cwd: consumer, capture: true }).stdout)
+          .dependencies,
+      );
+
+      await checkReactInkPacks(consumer, reactInkArtifacts);
+
+      run('pnpm', ['exec', 'tsc', '-p', path.join(consumer, 'tsconfig.ink.json')]);
+    }
+
     if (specifiers.includes('fluxdown/lite'))
       await checkReactPacks(consumer, nativeArtifacts.length > 0);
 
@@ -880,6 +920,9 @@ createElement(FluxdownBase, { ...props, theme: 'light' });
       ...(uniApp ? { uniApp } : {}),
       ...(nativeArtifacts.length
         ? { native: { packages: nativeArtifacts.map(({ manifest }) => manifest.name) } }
+        : {}),
+      ...(reactInkArtifacts.length
+        ? { reactInk: { packages: reactInkArtifacts.map(({ manifest }) => manifest.name) } }
         : {}),
     };
   } finally {

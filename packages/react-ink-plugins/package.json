@@ -1,0 +1,106 @@
+{
+  "name": "@fluxdown/react-ink-plugins",
+  "version": "0.1.0",
+  "description": "React Ink terminal render slots and plugin presets for Fluxdown.",
+  "keywords": [
+    "cli",
+    "hast",
+    "ink",
+    "markdown",
+    "plugins",
+    "react",
+    "react-ink",
+    "renderer",
+    "streaming",
+    "terminal"
+  ],
+  "homepage": "https://fluxdown.dev/",
+  "bugs": {
+    "url": "https://github.com/hexmora/fluxdown/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hexmora/fluxdown.git",
+    "directory": "packages/react-ink-plugins"
+  },
+  "files": [
+    "dist/esm",
+    "CHANGELOG.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./typings": "./src/typings/index.ts",
+    "./base": "./src/base/index.ts",
+    "./plugins/*": "./src/plugins/*/index.ts",
+    "./*": "./src/presets/*/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      "./typings": {
+        "import": {
+          "types": "./dist/esm/typings/index.d.ts"
+        }
+      },
+      "./base": {
+        "import": {
+          "types": "./dist/esm/base/index.d.ts",
+          "default": "./dist/esm/base.js"
+        }
+      },
+      "./plugins/*": {
+        "import": {
+          "types": "./dist/esm/plugins/*/index.d.ts",
+          "default": "./dist/esm/plugins/*.js"
+        }
+      },
+      "./*": {
+        "import": {
+          "types": "./dist/esm/presets/*/index.d.ts",
+          "default": "./dist/esm/presets/*.js"
+        }
+      }
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rslib build",
+    "lint": "oxlint .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "prepack": "tsx ../../scripts/check-package.ts --source"
+  },
+  "dependencies": {
+    "@fluxdown/hast": "workspace:^",
+    "@fluxdown/react-base-plugins": "workspace:^",
+    "@fluxdown/react-hooks": "workspace:^",
+    "@fluxdown/types": "workspace:^",
+    "@fluxdown/utils": "workspace:^",
+    "@types/hast": "catalog:",
+    "prismjs": "catalog:",
+    "shiki": "catalog:"
+  },
+  "devDependencies": {
+    "@fluxdown/core": "workspace:^",
+    "@fluxdown/core-plugins": "workspace:^",
+    "@rslib/core": "catalog:",
+    "@types/node": "catalog:",
+    "@types/prismjs": "catalog:",
+    "@types/react": "catalog:",
+    "expect-type": "catalog:",
+    "ink": "catalog:",
+    "oxlint": "catalog:",
+    "react": "catalog:",
+    "stative": "workspace:^",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "ink": "catalog:react-ink-peer",
+    "react": "catalog:react-ink-peer"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

@@ -10,6 +10,7 @@ import type {
   AngularCheckResult,
   BrowserCheckResult,
   LynxCheckResult,
+  ReactInkCheckResult,
   ReactNativeCheckResult,
   SvelteCheckResult,
   UniAppCheckResult,
@@ -47,6 +48,8 @@ export const PUBLIC_PACKAGES = [
   '@fluxdown/react-plugins',
   '@fluxdown/react-native-plugins',
   '@fluxdown/react-native',
+  '@fluxdown/react-ink-plugins',
+  '@fluxdown/react-ink',
   '@fluxdown/taro-plugins',
   '@fluxdown/taro',
   'fluxdown',
@@ -93,6 +96,7 @@ export interface ReleaseArtifactManifest {
     svelte?: SvelteCheckResult;
     angular?: AngularCheckResult;
     native?: ReactNativeCheckResult;
+    reactInk?: ReactInkCheckResult;
     uniApp?: UniAppCheckResult;
   };
   packages: ArtifactPackage[];
@@ -299,6 +303,20 @@ function validateReactNativeVerification(value: unknown, packages: string[]): vo
   );
 }
 
+function validateReactInkVerification(value: unknown, packages: string[]): void {
+  const verification = record(value, 'React Ink verification');
+
+  assert(
+    Array.isArray(verification.packages) && verification.packages.length > 0,
+    'Missing React Ink package verification',
+  );
+  assert.deepEqual(
+    [...verification.packages].toSorted(),
+    [...packages].toSorted(),
+    'React Ink verification differs from artifact packages',
+  );
+}
+
 function validateUniAppVerification(value: unknown, packages: string[]): void {
   const verification = record(value, 'uni-app verification');
 
@@ -487,6 +505,14 @@ export function validateReleaseManifest(value: unknown): ReleaseArtifactManifest
     validateReactNativeVerification(verification.native, nativePackages);
   }
 
+  const reactInkPackages = [...names].filter(
+    (name) => name === '@fluxdown/react-ink' || name === '@fluxdown/react-ink-plugins',
+  );
+
+  if (reactInkPackages.length || verification.reactInk !== undefined) {
+    validateReactInkVerification(verification.reactInk, reactInkPackages);
+  }
+
   const uniAppPackages = [...names].filter(
     (name) => name === '@fluxdown/uni-app' || name === '@fluxdown/uni-app-plugins',
   );
@@ -501,7 +527,8 @@ export function validateReleaseManifest(value: unknown): ReleaseArtifactManifest
     sveltePackages.length +
     angularPackages.length +
     uniAppPackages.length +
-    (verification.native === undefined ? 0 : nativePackages.length);
+    (verification.native === undefined ? 0 : nativePackages.length) +
+    (verification.reactInk === undefined ? 0 : reactInkPackages.length);
 
   // Existing Node-verified artifacts remain valid for recovery.
   assert(

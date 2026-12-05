@@ -1,0 +1,61 @@
+import { PluginTag, PresetCheck } from '../../../../../components';
+
+# 插件矩阵 - Fluxdown React Ink {#插件矩阵}
+
+## 选择组件
+
+| 组件           | 入口                                                | 默认能力                                                                    |
+| -------------- | --------------------------------------------------- | --------------------------------------------------------------------------- |
+| `Fluxdown`     | `@fluxdown/react-ink` 或 `@fluxdown/react-ink/full` | 增加按需加载的 Prism 代码高亮、Unicode 数学公式、CJK 强调与 Emoji 短代码。  |
+| `FluxdownLite` | `@fluxdown/react-ink/lite`                          | 基础 Markdown、表格、任务列表、图片与流式效果；代码和公式保留原始源码显示。 |
+| `FluxdownRaw`  | `@fluxdown/react-ink/raw`                           | 由调用方自行提供完整的 `plugins` 列表。                                     |
+
+Full 版本在渲染围栏代码块时按需加载 PrismJS，并将 TeX 公式转为终端可读的 Unicode 符号（`α`、`∑`、`x²`、`√`）。公式需开启 `build.tex`（默认为 `false`）。
+
+可选的 `CodeShikiPlugin` 基于 Shiki 的 JavaScript 正则引擎（`shiki/core`）实现 TextMate 语法高亮，无需 WASM 初始化。通过 `plugins` 传入即可替换 Prism。
+
+## 全部插件
+
+组合列包含继承的插件类型，勾选表示直接包含在预设中。Full 版本的代码高亮与公式插件继承自基础的 Code 与 Tex 行为。
+
+| 插件                 | 组合                                                  | 所在包                                  |      Lite       |      Full       |
+| -------------------- | ----------------------------------------------------- | --------------------------------------- | :-------------: | :-------------: |
+| `BlockquotePlugin`   | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `BreakLinePlugin`    | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `CjkPlugin`          | <PluginTag type="remark" />                           | <PluginTag type="react-base-plugins" /> |                 | <PresetCheck /> |
+| `CodePlugin`         | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> |                 |
+| `CodePrismPlugin`    | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  |                 | <PresetCheck /> |
+| `CodeShikiPlugin`    | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  |                 |                 |
+| `EffectChunkPlugin`  | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `EffectScalePlugin`  | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `EffectShadPlugin`   | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `EffectSuffixPlugin` | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `EmojiPlugin`        | <PluginTag type="remark" />                           | <PluginTag type="react-base-plugins" /> |                 | <PresetCheck /> |
+| `EmphasisPlugin`     | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `FallbackPlugin`     | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `HeadingPlugin`      | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `ImagePlugin`        | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `LinkPlugin`         | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `ListPlugin`         | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `ParagraphPlugin`    | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `PatchPlugin`        | <PluginTag type="render" />                           | <PluginTag type="react-base-plugins" /> | <PresetCheck /> | <PresetCheck /> |
+| `StrongPlugin`       | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `TablePlugin`        | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> | <PresetCheck /> |
+| `TexPlugin`          | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  | <PresetCheck /> |                 |
+| `TexUnicodePlugin`   | <PluginTag type="render" /> <PluginTag type="slot" /> | <PluginTag type="react-ink-plugins" />  |                 | <PresetCheck /> |
+
+### 包与导入方式
+
+- <PluginTag type="react-ink-plugins" /> 表示 `@fluxdown/react-ink-plugins`，
+  包含 Ink 终端插槽及其综合插件。
+- <PluginTag type="react-base-plugins" /> 表示 `@fluxdown/react-base-plugins`，
+  包含与呈现平台无关的插件。
+
+> 导入路径为 `<包名>/plugins/<插件目录>`。去掉导出名末尾的 `Plugin` 并转为短横线小写，例如 `CodeShikiPlugin` 对应 `code-shiki`。
+
+```tsx
+import { CodeShikiPlugin } from '@fluxdown/react-ink-plugins/plugins/code-shiki';
+import { CjkPlugin } from '@fluxdown/react-base-plugins/plugins/cjk';
+```
+
+两种预设均可通过 `plugins` 扩展，配置与组合方式见[综合插件](./aggregate.md)。

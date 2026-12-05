@@ -9,6 +9,7 @@ export type Renderer =
   | 'vue'
   | 'svelte'
   | 'react-native'
+  | 'react-ink'
   | 'react-lynx'
   | 'vue-lynx'
   | 'solid'
