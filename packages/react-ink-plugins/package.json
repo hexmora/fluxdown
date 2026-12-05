@@ -1,6 +1,6 @@
 {
   "name": "@fluxdown/react-ink-plugins",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "React Ink terminal render slots and plugin presets for Fluxdown.",
   "keywords": [
     "cli",
