@@ -4,8 +4,41 @@ import { PluginPriority } from '@fluxdown/types';
 import { first, last } from 'lodash-es';
 
 import { PRESET_REPAIR_PLUGINS } from '../../../presets/repair';
+import { parseMarkdown } from '../../remark/__tests__/utils';
+import { ApplyRepairsRemarkPlugin } from '../../remark/apply-repairs';
+import { SyntaxMathRemarkPlugin } from '../../remark/syntax-math';
+import { SyntaxPolicyRemarkPlugin } from '../../remark/syntax-policy';
+import { SyntaxTableRemarkPlugin } from '../../remark/syntax-table';
 import { IncompleteListMarkerRepairPlugin } from '../incomplete-list-marker';
 import { paragraph, repairMarkdown, root, runRepairs } from './utils';
+
+const parseListWithPresets = (input: string, ending: boolean) =>
+  parseMarkdown(input, [
+    new SyntaxPolicyRemarkPlugin({ indentedCode: true, setextHeading: true }),
+    new SyntaxTableRemarkPlugin(),
+    new SyntaxMathRemarkPlugin(),
+    new ApplyRepairsRemarkPlugin({
+      plugins: PRESET_REPAIR_PLUGINS.map((Plugin) => new Plugin()),
+      ending,
+      safe: false,
+    }),
+  ]);
+
+const stripMeta = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    return value.map(stripMeta);
+  }
+
+  if (!value || typeof value !== 'object') {
+    return value;
+  }
+
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => key !== 'position' && key !== 'data')
+      .map(([key, item]) => [key, stripMeta(item)]),
+  );
+};
 
 describe('IncompleteListMarkerRepairPlugin', () => {
   test('exposes a matching stable key and ending-only config', () => {
@@ -169,12 +202,26 @@ describe('IncompleteListMarkerRepairPlugin', () => {
   test('holds a two-hyphen thematic-break prefix and restores ordinary text', () => {
     const plugin = new IncompleteListMarkerRepairPlugin();
 
-    expect(repairMarkdown('--', plugin).children[0]).toMatchObject({
-      type: 'paragraph',
-      children: [],
-    });
+    expect(repairMarkdown('--', plugin).children).toEqual([]);
     expect(repairMarkdown('--word', plugin)).toEqual(repairMarkdown('--word', []));
     expect(repairMarkdown('---', plugin)).toEqual(repairMarkdown('---', []));
     expect(repairMarkdown('--', plugin, { ending: false })).toEqual(repairMarkdown('--', []));
   });
+
+  test.each([
+    ['lead **未闭合\n\n--', 'lead **未闭合'],
+    ['lead **未闭合\n\n-', 'lead **未闭合'],
+    ['lead **未闭合\n\n- ', 'lead **未闭合'],
+    ['> $x+1\n>\n> -', '> $x+1'],
+    ['> $x+1\n>\n> - ', '> $x+1'],
+    ['lead [链🎉\n\n1.', 'lead [链🎉'],
+    ['lead [链🎉\n\n- ', 'lead [链🎉'],
+  ])(
+    'removes empty pending list nodes without re-exposing preceding unclosed blocks: %j',
+    (source, preceding) => {
+      expect(stripMeta(parseListWithPresets(source, true).children)).toEqual(
+        stripMeta(parseListWithPresets(preceding, false).children),
+      );
+    },
+  );
 });

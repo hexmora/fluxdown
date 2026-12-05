@@ -151,8 +151,29 @@ const getRawTextOffset = (source: string, valueOffset: number): number | undefin
   return decoded === valueOffset ? source.length : undefined;
 };
 
+/*
+ * Verified CommonMark container prefixes (0-3 spaces + blockquote `>` markers,
+ * list/continuation indentation, and line-edge whitespace) dropped by paragraphs.
+ */
+const REPAIR_LINE_PREFIX = /[ \t]*(\r\n|\r|\n)(?: {0,3}>[ \t]?)*[ \t]*/g;
+
 /**
- * Preserve text while retaining provenance only for an exact, verified source slice.
+ * Whether raw source matches a text value exactly, or matches once verified
+ * CommonMark multiline container continuation prefixes are normalized.
+ */
+export const isRepairTextSource = (source: string, value: string): boolean => {
+  if (decodeMarkdownString(source) === value) {
+    return true;
+  }
+
+  return (
+    /[\r\n]/.test(source) &&
+    decodeMarkdownString(source.replace(REPAIR_LINE_PREFIX, '$1')) === value
+  );
+};
+
+/**
+ * Preserve text while retaining provenance only for a verified source slice.
  */
 export const sliceRepairText = (
   node: Text,
@@ -198,7 +219,7 @@ export const sliceRepairText = (
   const raw =
     rawStart === undefined || rawEnd === undefined ? undefined : source.slice(rawStart, rawEnd);
 
-  return raw !== undefined && decodeMarkdownString(raw) === value
+  return raw !== undefined && isRepairTextSource(raw, value)
     ? { type: 'text', value, data: { ...node.data, source: raw } }
     : { type: 'text', value };
 };
@@ -238,7 +259,7 @@ const sliceSourceText = (node: Text, start: number, end: number): Text | undefin
 
   const value = node.value.slice(valueStart, valueEnd);
 
-  return decodeMarkdownString(source) === value
+  return isRepairTextSource(source, value)
     ? { type: 'text', value, data: { ...node.data, source } }
     : { type: 'text', value };
 };

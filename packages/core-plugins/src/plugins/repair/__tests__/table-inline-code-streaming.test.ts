@@ -64,6 +64,35 @@ describe('inline code in an open table cell', () => {
     expect(parse(complete)).toEqual(parse(complete, false));
   });
 
+  test.each([
+    ['root', ''],
+    ['block quote', '> '],
+    ['list item', '  '],
+  ])(
+    'holds an unpaired trailing backslash only at physical EOF in an open table cell (%s)',
+    (_, marker) => {
+      const prefix =
+        (marker === '  ' ? '- item\n\n' : '') +
+        table
+          .split('\n')
+          .map((line) => marker + line)
+          .join('\n');
+
+      expect(values(prefix + '`a\\')).toEqual(['a']);
+      expect(values(prefix + '`a\\|')).toEqual(['a|']);
+      expect(values(prefix + '`a\\|b')).toEqual(['a|b']);
+      expect(values(prefix + '`a\\\\')).toEqual(['a\\\\']);
+      expect(values(prefix + '`a\\\\\\')).toEqual(['a\\\\']);
+      // Literal trailing whitespace or partial backtick after `\` is not an escape for `|`.
+      expect(values(prefix + '`a\\ ')).toEqual(['a\\ ']);
+      expect(values(prefix + '``a\\`')).toEqual(['a\\']);
+    },
+  );
+
+  test('keeps a trailing backslash outside table cells literal', () => {
+    expect(values('`a\\')).toEqual(['a\\']);
+  });
+
   test.each(['|', '| ', '\n', '\r\n', '| another |'])(
     'keeps an unmatched backtick literal after the cell or row has closed: %s',
     (suffix) => {

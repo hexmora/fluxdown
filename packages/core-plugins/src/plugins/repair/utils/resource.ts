@@ -1,4 +1,4 @@
-import type { Parent, PhrasingContent } from 'mdast';
+import type { Link, Parent, PhrasingContent } from 'mdast';
 
 import { type InlineRange, isEscaped, sliceRanges } from '../../../utils';
 
@@ -283,6 +283,16 @@ export const hasLinkDescendant = (children: PhrasingContent[]): boolean => {
   );
 };
 
+/**
+ * A GFM literal autolink spells its own destination. Links cannot nest, so inside a pending link
+ * label (or once its literal has swallowed `](`), it is only text.
+ */
+const isLiteralAutolink = (node: PhrasingContent): node is Link => {
+  const child = node.type === 'link' && node.children.length === 1 ? node.children[0] : undefined;
+
+  return child?.type === 'text' && node.data?.source === child.value;
+};
+
 export const getIncompleteResource = (
   node: Parent,
   image: boolean,
@@ -293,11 +303,21 @@ export const getIncompleteResource = (
 
   const ranges: InlineRange[] = [];
 
+  let originals: InlineRange[] | null = null;
+
+  let literals: InlineRange[] | null = null;
+
   let source = '';
 
   let scanned = '';
 
-  for (const child of node.children) {
+  for (const original of node.children as PhrasingContent[]) {
+    const literal = isLiteralAutolink(original);
+
+    const child: PhrasingContent = literal
+      ? { type: 'text', value: original.data!.source!, data: { source: original.data!.source } }
+      : original;
+
     const raw = child.data?.source;
 
     if (raw === undefined && child.type === 'text') {
@@ -306,7 +326,7 @@ export const getIncompleteResource = (
 
     const token = raw ?? '\0';
 
-    const masked = raw === undefined ? '\0' : getResourceScanSource(child as PhrasingContent);
+    const masked = raw === undefined ? '\0' : getResourceScanSource(child);
 
     if (masked === undefined) {
       return;
@@ -314,12 +334,25 @@ export const getIncompleteResource = (
 
     scanned += masked;
 
-    ranges.push({
-      node: child as PhrasingContent,
+    const range: InlineRange = {
+      node: child,
       start: source.length,
       end: source.length + token.length,
       opaque: raw === undefined,
-    });
+    };
+
+    if (literal) {
+      if (!originals) {
+        originals = [...ranges];
+      }
+
+      originals.push({ ...range, node: original });
+      (literals ??= []).push(range);
+    } else if (originals) {
+      originals.push(range);
+    }
+
+    ranges.push(range);
 
     source += token;
   }
@@ -341,7 +374,11 @@ export const getIncompleteResource = (
 
     const start = image ? opener - 1 : opener;
 
-    if (range.node.type !== 'text' || range.start > start) {
+    if (
+      range.node.type !== 'text' ||
+      range.start > start ||
+      literals?.some((literal) => literal.start <= start && literal.end > start)
+    ) {
       continue;
     }
 
@@ -349,7 +386,8 @@ export const getIncompleteResource = (
       continue;
     }
 
-    const prefix = sliceRanges(ranges, 0, start);
+    // Autolinks before the opener keep their link; inside the label they are literal text.
+    const prefix = sliceRanges(originals ?? ranges, 0, start);
 
     const label = sliceRanges(ranges, opener + 1, close);
 

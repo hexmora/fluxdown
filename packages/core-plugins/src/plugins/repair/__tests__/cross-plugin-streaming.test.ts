@@ -7,7 +7,9 @@ import { PRESET_REPAIR_PLUGINS } from '../../../presets/repair';
 import { processRepairByPlugins } from '../../../utils';
 import { parseMarkdown, walkMdast } from '../../remark/__tests__/utils';
 import { ApplyRepairsRemarkPlugin } from '../../remark/apply-repairs';
+import { CjkRemarkPlugin } from '../../remark/cjk';
 import { SyntaxAutolinkRemarkPlugin } from '../../remark/syntax-autolink';
+import { SyntaxMathRemarkPlugin } from '../../remark/syntax-math';
 import { SyntaxStrikethroughRemarkPlugin } from '../../remark/syntax-strikethrough';
 import { SyntaxTableRemarkPlugin } from '../../remark/syntax-table';
 import { IncompleteMathRepairPlugin } from '../incomplete-math';
@@ -53,7 +55,9 @@ const lastCell = (tree: Root): TableCell => {
 };
 
 const tokens = (node: Parent | RootContent, roles: string[] = []): unknown[] => {
-  const nextRoles = ['emphasis', 'strong', 'delete', 'inlineCode', 'link'].includes(node.type)
+  const nextRoles = ['emphasis', 'strong', 'delete', 'inlineCode', 'inlineMath', 'link'].includes(
+    node.type,
+  )
     ? sortBy([...roles, node.type])
     : roles;
 
@@ -67,6 +71,40 @@ const tokens = (node: Parent | RootContent, roles: string[] = []): unknown[] => 
 
   return 'children' in node ? node.children.flatMap((child) => tokens(child, nextRoles)) : [];
 };
+
+const richParse = (source: string, ending = true): Root => {
+  return parseMarkdown(source, [
+    new CjkRemarkPlugin(),
+    new SyntaxTableRemarkPlugin(),
+    new SyntaxStrikethroughRemarkPlugin(),
+    new SyntaxMathRemarkPlugin(),
+    new ApplyRepairsRemarkPlugin({
+      ending,
+      safe: false,
+      plugins: PRESET_REPAIR_PLUGINS.map((Plugin) => new Plugin()),
+    }),
+  ]);
+};
+
+describe('Unicode and math in partial GFM rows', () => {
+  test.each(['$x', String.raw`\(x`, String.raw`\[x`, '**$x', String.raw`~~\(x`, '$x|y$'])(
+    'does not infer math in a physically closed or overflow table cell: %s',
+    (markup) => {
+      for (const quote of ['', '> ', '> > ']) {
+        const prefix = table
+          .split('\n')
+          .map((line) => quote + line)
+          .join('\n');
+
+        for (const suffix of ['|', '| ', '\n', '\r\n', '| extra |']) {
+          const source = prefix + markup + suffix;
+
+          expect(richParse(source)).toEqual(richParse(source, false));
+        }
+      }
+    },
+  );
+});
 
 describe('composed repairs in streamed table cells', () => {
   test.each([

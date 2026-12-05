@@ -24,11 +24,9 @@ export class IncompleteInlineCodeRepairPlugin extends BaseRepairPlugin {
   };
 
   override runner: RepairPluginRunner = ({ node, parents }) => {
-    if (
-      node.type !== 'paragraph' &&
-      node.type !== 'heading' &&
-      !isOpenRepairTableCell(node, parents)
-    ) {
+    const openTableCell = isOpenRepairTableCell(node, parents);
+
+    if (node.type !== 'paragraph' && node.type !== 'heading' && !openTableCell) {
       return;
     }
 
@@ -40,7 +38,7 @@ export class IncompleteInlineCodeRepairPlugin extends BaseRepairPlugin {
       return;
     }
 
-    const children = getIncompleteInlineCodeChildren(node);
+    const children = getIncompleteInlineCodeChildren(node, openTableCell);
 
     if (children) {
       node.children = children;

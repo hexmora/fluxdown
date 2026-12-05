@@ -3,11 +3,15 @@ import type { RootContent } from 'hast';
 import type { Root } from 'mdast';
 import type { Plugin } from 'unified';
 
+import { ApplyRepairsRemarkPlugin } from '@fluxdown/core-plugins/plugins/remark/apply-repairs';
+import { IncompleteListMarkerRepairPlugin } from '@fluxdown/core-plugins/plugins/repair/incomplete-list-marker';
+import { PRESET_REPAIR_PLUGINS } from '@fluxdown/core-plugins/presets/repair';
 import { last } from '@fluxdown/utils';
 
 import type { HastRoot } from '../../../../../../typings';
 
 import { MarkdownCompiler } from '..';
+import { LexerChunker } from '../../../../../base/text-chunker/utils/chunker';
 
 const collectText = (node: HastRoot | RootContent): string => {
   if (node.type === 'text') {
@@ -65,7 +69,83 @@ const createRehypePlugin = (suffix: string) => {
   return { attached, instance };
 };
 
+const listRemarks = (ending: boolean) => [
+  new ApplyRepairsRemarkPlugin({
+    ending,
+    safe: false,
+    plugins: [new IncompleteListMarkerRepairPlugin()],
+  }),
+];
+
+const presetRemarks = (ending: boolean) => [
+  new ApplyRepairsRemarkPlugin({
+    ending,
+    safe: false,
+    plugins: PRESET_REPAIR_PLUGINS.map((Plugin) => new Plugin()),
+  }),
+];
+
+const stripPositions = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    return value.map(stripPositions);
+  }
+
+  if (!value || typeof value !== 'object') {
+    return value;
+  }
+
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => key !== 'position')
+      .map(([key, item]) => [key, stripPositions(item)]),
+  );
+};
+
+const visibleChildren = (tree: HastRoot) =>
+  tree.children.filter((node) => node.type !== 'text' || node.value !== '\n');
+
 describe('MarkdownCompiler', () => {
+  test.each(['-', '- ', '+', '*', '2.', '--'])(
+    'does not leave a phantom paragraph when an indented-code tail becomes a pending list: %s',
+    (marker) => {
+      const source = '    中文👩‍💻\n\n' + marker;
+      const compiler = new MarkdownCompiler();
+      const chunks = new LexerChunker().chunk(source);
+      const whole = compiler.build({ text: source, remarks: listRemarks(true) });
+      const combined = chunks.flatMap((text, index) =>
+        visibleChildren(
+          compiler.build({ text, remarks: listRemarks(index === chunks.length - 1) }),
+        ),
+      );
+
+      expect(stripPositions(visibleChildren(whole))).toEqual(stripPositions(combined));
+      expect(whole.children.some((node) => node.type === 'element' && node.tagName === 'p')).toBe(
+        false,
+      );
+      expect(
+        compiler.build({ text: source, remarks: listRemarks(false) }).children.length,
+      ).toBeGreaterThan(whole.children.length);
+    },
+  );
+
+  test('does not prematurely close preceding unclosed formatting when removing a pending list marker', () => {
+    const source = 'lead **未闭合\n\n--';
+    const compiler = new MarkdownCompiler();
+    const chunks = new LexerChunker().chunk(source);
+    const whole = compiler.build({ text: source, remarks: presetRemarks(true) });
+    const combined = chunks.flatMap((text, index) =>
+      visibleChildren(
+        compiler.build({ text, remarks: presetRemarks(index === chunks.length - 1) }),
+      ),
+    );
+    const expected = compiler.build({ text: 'lead **未闭合', remarks: presetRemarks(false) });
+
+    expect(stripPositions(visibleChildren(whole))).toEqual(stripPositions(combined));
+    expect(stripPositions(visibleChildren(whole))).toEqual(
+      stripPositions(visibleChildren(expected)),
+    );
+  });
+
   test('reuses up to four recent processors and promotes hits in LRU order', () => {
     const compiler = new MarkdownCompiler();
 
