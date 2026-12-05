@@ -1,0 +1,182 @@
+$ NODE_OPTIONS=--expose-gc corepack pnpm --filter stative test
+$ jest --config ../../jest.config.ts --selectProjects stative --runInBand
+Running one project: stative
+
+Test Suites: 30 passed, 30 total
+Tests:       412 passed, 412 total
+Snapshots:   0 total
+Time:        1.95 s, estimated 3 s
+Ran all test suites.
+$ corepack pnpm --filter stative typecheck
+$ tsc --noEmit
+$ corepack pnpm --filter stative build
+$ rslib build
+Rslib v1.0.0
+
+info    build started...
+ready   built in 0.04s (esm)
+ready   built in 0.04s (cjs)
+start   generating declaration files... (esm)
+start   generating declaration files... (cjs)
+ready   declaration files generated with tsgo in 0.13 s (esm)
+ready   declaration files generated with tsgo in 0.13 s (cjs)
+
+File (esm)                Size
+dist/esm/jsx-runtime.js   0.06 kB
+dist/esm/l~0.js           3.2 kB
+dist/esm/index.js         114.2 kB
+
+                 Total:   117.4 kB
+
+File (cjs)                     Size
+dist/cjs/jsx-runtime.cjs       1.6 kB
+dist/cjs/rslib-runtime~1.cjs   3.0 kB
+dist/cjs/shared~1.cjs          5.3 kB
+dist/cjs/index.cjs             158.0 kB
+
+                      Total:   167.9 kB
+
+$ corepack pnpm --filter stative lint
+$ oxlint .
+src/modules/reactive-state/exports/switch-map/index.ts:152:41: warning eslint(no-shadow): 'source' is already declared in the upper scope. help: Consider renaming 'source' to avoid shadowing the variable from the outer scope.
+src/modules/reactive-state/exports/select/index.ts:161:14: warning unicorn(no-accessor-recursion): Disallow recursive access to `this` within getters. help: Remove this property access, or remove `get` from the method
+src/modules/reactive-state/exports/select/index.ts:165:43: warning unicorn(no-accessor-recursion): Disallow recursive access to `this` within getters. help: Remove this property access, or remove `get` from the method
+src/modules/reactive-state/exports/select/index.ts:189:43: warning unicorn(no-accessor-recursion): Disallow recursive access to `this` within getters. help: Remove this property access, or remove `get` from the method
+$ NODE_OPTIONS=--expose-gc corepack pnpm --filter @fluxdown/core test
+$ jest --config ../../jest.config.ts --selectProjects core --runInBand
+Running one project: core
+
+Test Suites: 33 passed, 33 total
+Tests:       452 passed, 452 total
+Snapshots:   0 total
+Time:        2.728 s, estimated 4 s
+Ran all test suites.
+$ corepack pnpm --filter @fluxdown/core typecheck
+$ tsc --noEmit
+$ corepack pnpm --filter @fluxdown/core build
+$ rslib build
+Rslib v1.0.0
+
+info    build started...
+ready   built in 0.05s (esm)
+ready   built in 0.05s (cjs)
+start   generating declaration files... (esm)
+start   generating declaration files... (cjs)
+ready   declaration files generated with tsgo in 0.19 s (esm)
+ready   declaration files generated with tsgo in 0.19 s (cjs)
+
+File (esm)          Size
+dist/esm/index.js   211.9 kB
+
+File (cjs)           Size
+dist/cjs/index.cjs   227.9 kB
+
+$ corepack pnpm --filter @fluxdown/core lint
+$ oxlint .
+src/states/base/plugin-builder/exports/plugin-cache-store/index.ts:39:9: warning eslint(preserve-caught-error): There is no cause error attached to this new thrown error. help: Preserve the original error by using the `cause` property when re-throwing errors.
+src/states/base/plugin-builder/exports/build-pluggables/utils.ts:11:5: warning eslint(preserve-caught-error): There is no cause error attached to this new thrown error. help: Preserve the original error by using the `cause` property when re-throwing errors.
+src/states/base/base-block/index.ts:28:10: warning eslint(no-underscore-dangle): Unexpected dangling '_' in '`__rangeSource`'. help: Remove the dangling '_' or add `__rangeSource` to the 'allow' configuration.
+src/states/base/base-block/index.ts:90:14: warning eslint(no-underscore-dangle): Unexpected dangling '_' in '`__rangeSource`'. help: Remove the dangling '_' or add `__rangeSource` to the 'allow' configuration.
+src/states/base/base-block/index.ts:91:19: warning eslint(no-underscore-dangle): Unexpected dangling '_' in '`__rangeSource`'. help: Remove the dangling '_' or add `__rangeSource` to the 'allow' configuration.
+src/states/base/base-block/index.ts:96:18: warning eslint(no-underscore-dangle): Unexpected dangling '_' in '`__rangeSource`'. help: Remove the dangling '_' or add `__rangeSource` to the 'allow' configuration.
+$ NODE_OPTIONS=--expose-gc corepack pnpm --filter @fluxdown/core-plugins test
+$ jest --config ../../jest.config.ts --selectProjects core-plugins --runInBand
+Running one project: core-plugins
+
+Test Suites: 75 passed, 75 total
+Tests:       1557 passed, 1557 total
+Snapshots:   0 total
+Time:        8.154 s
+Ran all test suites.
+$ corepack pnpm --filter @fluxdown/core-plugins typecheck
+$ tsc --noEmit
+$ corepack pnpm --filter @fluxdown/core-plugins build
+$ rslib build
+Rslib v1.0.0
+
+info    build started...
+start   generating declaration files... (esm)
+start   generating declaration files... (cjs)
+ready   built in 0.06s (esm)
+ready   built in 0.14s (cjs)
+ready   declaration files generated with tsgo in 0.31 s (esm)
+ready   declaration files generated with tsgo in 0.31 s (cjs)
+
+File (esm)                                               Size
+dist/esm/0~0.js                                          0.03 kB
+dist/esm/plugins/rehype/base.js                          0.27 kB
+dist/esm/plugins/remark/base.js                          0.27 kB
+dist/esm/presets/rehype.js                               0.31 kB
+dist/esm/c~0.js                                          0.34 kB
+dist/esm/cw~0.js                                         0.35 kB
+dist/esm/4~0.js                                          0.36 kB
+dist/esm/plugins/repair/base.js                          0.41 kB
+dist/esm/l~0.js                                          0.43 kB
+dist/esm/plugins/remark/emoji.js                         0.44 kB
+dist/esm/plugins/remark/syntax-soft-endline.js           0.47 kB
+dist/esm/x~0.js                                          0.50 kB
+dist/esm/b~0.js                                          0.53 kB
+dist/esm/presets/mapper.js                               0.54 kB
+dist/esm/o~0.js                                          0.54 kB
+dist/esm/plugins/repair/redundant-break-before-html.js   0.74 kB
+dist/esm/plugins/repair/trailing-empty-code-block.js     0.83 kB
+dist/esm/plugins/repair/trailing-empty-heading.js        0.88 kB
+dist/esm/plugins/remark/syntax-autolink.js               0.89 kB
+dist/esm/plugins/repair/incomplete-math.js               0.92 kB
+dist/esm/plugins/rehype/hoist-footnote.js                0.93 kB
+dist/esm/plugins/remark/code-meta.js                     0.99 kB
+dist/esm/plugins/remark/table-noralizer.js               1.0 kB
+dist/esm/j~0.js                                          1.1 kB
+dist/esm/plugins/repair/incomplete-strong.js             1.2 kB
+dist/esm/plugins/repair/incomplete-emphasis.js           1.2 kB
+dist/esm/plugins/repair/html-boundary-line-break.js      1.2 kB
+dist/esm/d~0.js                                          1.3 kB
+dist/esm/v~0.js                                          1.3 kB
+dist/esm/plugins/repair/trailing-escape.js               1.3 kB
+dist/esm/plugins/remark/syntax-policy.js                 1.4 kB
+dist/esm/plugins/repair/adjacent-text.js                 1.5 kB
+dist/esm/presets/remark.js                               1.6 kB
+dist/esm/plugins/repair/dangling-footnote.js             1.7 kB
+dist/esm/plugins/repair/incomplete-code-fence.js         1.7 kB
+dist/esm/0g~0.js                                         1.8 kB
+dist/esm/plugins/repair/redundant-trailing-break.js      1.8 kB
+dist/esm/plugins/repair/incomplete-entity.js             1.8 kB
+dist/esm/plugins/repair/incomplete-strikethrough.js      2.0 kB
+dist/esm/plugins/remark/syntax-html-allowed.js           2.0 kB
+dist/esm/plugins/repair/incomplete-image.js              2.4 kB
+dist/esm/plugins/remark/syntax-strikethrough.js          2.4 kB
+dist/esm/presets/repair.js                               2.9 kB
+dist/esm/plugins/remark/syntax-task-list.js              3.4 kB
+dist/esm/plugins/rehype/sanitizer.js                     3.4 kB
+dist/esm/plugins/repair/incomplete-inline-code.js        3.5 kB
+dist/esm/0a~0.js                                         3.6 kB
+dist/esm/plugins/repair/incomplete-html-tag.js           3.6 kB
+dist/esm/plugins/repair/incomplete-list-marker.js        4.0 kB
+dist/esm/9~0.js                                          4.6 kB
+dist/esm/plugins/remark/cjk.js                           4.9 kB
+dist/esm/plugins/repair/paragraph-html-closure.js        5.8 kB
+dist/esm/plugins/mapper/suffix.js                        6.3 kB
+dist/esm/jy~0.js                                         6.5 kB
+dist/esm/7~0.js                                          6.5 kB
+dist/esm/plugins/mapper/chunk.js                         6.6 kB
+dist/esm/plugins/mapper/scale.js                         7.4 kB
+dist/esm/plugins/remark/syntax-table.js                  9.7 kB
+dist/esm/plugins/repair/incomplete-table.js              10.8 kB
+dist/esm/plugins/remark/apply-repairs.js                 10.8 kB
+dist/esm/plugins/repair/incomplete-link.js               11.8 kB
+dist/esm/plugins/remark/syntax-footnote.js               14.7 kB
+dist/esm/plugins/mapper/shad.js                          15.3 kB
+dist/esm/plugins/mapper/smooth.js                        16.3 kB
+dist/esm/plugins/remark/syntax-math.js                   16.6 kB
+dist/esm/plugins/remark/patches.js                       16.9 kB
+dist/esm/2~0.js                                          20.2 kB
+dist/esm/h~0.js                                          29.6 kB
+dist/esm/plugins/rehype/raw-parser.js                    35.9 kB
+dist/esm/plugins/repair/tex.js                           41.0 kB
+
+                                                Total:   366.4 kB
+
+198 files generated in dist/cjs, total: 661.2 kB (cjs)
+
+$ corepack pnpm --filter @fluxdown/core-plugins lint
+$ oxlint .

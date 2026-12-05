@@ -1,0 +1,464 @@
+Running 2 projects:
+- core
+- stative
+FAIL stative packages/stative/src/modules/state-closure/exports/__tests__/switch-map.test.ts
+  ● switchMapClosure › does not attach a replacement when its mapper unmounts the closure
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+        0,
+        0,
+    -   0,
+    +   1,
+      ]
+
+      45 |     expect(subscription.closed).toBe(true);
+      46 |     expect(output.value).toBe(0);
+    > 47 |     expect([selection, retired, replacement].map(countStateObservers)).toEqual([0, 0, 0]);
+         |                                                                        ^
+      48 |
+      49 |     replacement.next(2);
+      50 |     selection.next(false);
+
+      at Object.toEqual (packages/stative/src/modules/state-closure/exports/__tests__/switch-map.test.ts:47:72)
+
+FAIL core packages/core/src/states/base/plugin-builder/__tests__/index.test.ts
+  ● PluginBuilder › cleans up all uncached plugins on unmount even when one throws
+
+    expect(jest.fn()).toHaveBeenCalledTimes(expected)
+
+    Expected number of calls: 1
+    Received number of calls: 0
+
+      482 |
+      483 |       expect(throwing.destroy).toHaveBeenCalledTimes(1);
+    > 484 |       expect(listening.destroy).toHaveBeenCalledTimes(1);
+          |                                 ^
+      485 |       expect(countStateObservers(events)).toBe(0);
+      486 |       events.next(2);
+      487 |       expect(receive.mock.calls).toEqual([[0], [1]]);
+
+      at toHaveBeenCalledTimes (packages/core/src/states/base/plugin-builder/__tests__/index.test.ts:484:33)
+
+  ● PluginBuilder › cleans up all uncached plugins on replace even when one throws
+
+    expect(received).not.toThrow()
+
+    Error name:    "UnsubscriptionError"
+    Error message: "1 errors occurred during unsubscription:
+    1) Error: Plugin teardown failed."
+
+          296 |
+          297 |   if (errors) {
+        > 298 |     throw new UnsubscriptionError(errors);
+              |           ^
+          299 |   }
+          300 | };
+          301 |
+
+      at _super (node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/util/createErrorClass.ts:13:22)
+      at new UnsubscriptionErrorImpl (node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/util/UnsubscriptionError.ts:22:7)
+      at destroyDescriptorScope (packages/stative/src/modules/__internal__/descriptor/context.ts:298:11)
+      at FactoryReadableClosure.destroyDescriptorScope [as destroy] (packages/stative/src/modules/__internal__/descriptor/context.ts:340:7)
+      at destroy (packages/core/src/states/base/plugin-builder/__tests__/index.test.ts:481:28)
+      at Object.<anonymous> (node_modules/.pnpm/expect@30.5.1/node_modules/expect/build/index.js:1824:9)
+      at Object.throwingMatcher [as toThrow] (node_modules/.pnpm/expect@30.5.1/node_modules/expect/build/index.js:2235:93)
+      at toThrow (packages/core/src/states/base/plugin-builder/__tests__/index.test.ts:481:43)
+      at toThrow (packages/core/src/states/base/plugin-builder/__tests__/index.test.ts:481:43)
+
+  ● PluginBuilder › publishes the replacement and propagates the first original retirement error
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 2
+
+      Array [
+    -   "next",
+    +   "a",
+    +   "b",
+      ]
+
+      540 |
+      541 |     expect(error).toBe(first);
+    > 542 |     expect(output.value.map(({ key }) => key)).toEqual(['next']);
+          |                                                ^
+      543 |     expect(published).toHaveBeenLastCalledWith(output.value);
+      544 |
+      545 |     closure.destroy();
+
+      at Object.toEqual (packages/core/src/states/base/plugin-builder/__tests__/index.test.ts:542:48)
+
+  ● PluginBuilder › cleans old and unpublished plugins once when construction destroys the owner
+
+    expect(received).not.toThrow()
+
+    Error name:    "TypeError"
+    Error message: "State closure hooks must be called in the same order on every render."
+
+          1 | export const hookOrderError = () => {
+        > 2 |   return new TypeError('State closure hooks must be called in the same order on every render.');
+            |          ^
+          3 | };
+          4 |
+
+      at hookOrderError (packages/stative/src/modules/state-closure/utils/hook-runtime/utils.ts:2:10)
+      at packages/stative/src/modules/state-closure/utils/hook-runtime/index.ts:132:29
+      at StateClosureHookRuntime.callback [as run] (packages/stative/src/modules/state-closure/utils/hook-runtime/index.ts:28:14)
+      at StateClosureHookRuntime.run [as render] (packages/stative/src/modules/state-closure/utils/hook-runtime/index.ts:128:36)
+      at render (packages/stative/src/modules/state-closure/utils/descriptor/mapped.ts:33:28)
+      at read (packages/stative/src/modules/state-closure/utils/descriptor/mapped.ts:45:80)
+      at mapper (packages/stative/src/modules/reactive-state/exports/operator/utils.ts:58:30)
+      at StateContext.runner [as run] (packages/stative/src/modules/__internal__/state-graph/context.ts:29:14)
+      at StateNode.run [as publish] (packages/stative/src/modules/__internal__/state-graph/node.ts:208:20)
+      at StateNode.publish [as settle] (packages/stative/src/modules/__internal__/state-graph/node.ts:264:14)
+      at StateBatch.settle [as flush] (packages/stative/src/modules/__internal__/state-graph/batch.ts:29:18)
+      at StateBatch.flush [as run] (packages/stative/src/modules/__internal__/state-graph/batch.ts:68:12)
+      at run (packages/stative/src/modules/state-graph/main.ts:5:21)
+      at packages/core/src/states/base/plugin-builder/__tests__/index.test.ts:562:23
+      at Object.<anonymous> (node_modules/.pnpm/expect@30.5.1/node_modules/expect/build/index.js:1824:9)
+      at Object.throwingMatcher [as toThrow] (node_modules/.pnpm/expect@30.5.1/node_modules/expect/build/index.js:2235:93)
+      at Object.toThrow (packages/core/src/states/base/plugin-builder/__tests__/index.test.ts:562:57)
+      at Object.toThrow (packages/core/src/states/base/plugin-builder/__tests__/index.test.ts:562:57)
+
+FAIL stative packages/stative/src/modules/reactive-state/__tests__/index.test.ts
+  ● ReactiveState › delivers destroy once when a native terminal callback destroys its own state
+
+    expect(jest.fn()).toHaveBeenCalledTimes(expected)
+
+    Expected number of calls: 1
+    Received number of calls: 2
+
+      38 |           expect(observer.complete).not.toHaveBeenCalled();
+      39 |         } else {
+    > 40 |           expect(observer.complete).toHaveBeenCalledTimes(1);
+         |                                     ^
+      41 |           expect(observer.error).not.toHaveBeenCalled();
+      42 |         }
+      43 |       }
+
+      at toHaveBeenCalledTimes (packages/stative/src/modules/reactive-state/__tests__/index.test.ts:40:37)
+
+  ● ReactiveState › delivers complete once when a native terminal callback destroys its own state
+
+    expect(jest.fn()).toHaveBeenCalledTimes(expected)
+
+    Expected number of calls: 1
+    Received number of calls: 2
+
+      38 |           expect(observer.complete).not.toHaveBeenCalled();
+      39 |         } else {
+    > 40 |           expect(observer.complete).toHaveBeenCalledTimes(1);
+         |                                     ^
+      41 |           expect(observer.error).not.toHaveBeenCalled();
+      42 |         }
+      43 |       }
+
+      at toHaveBeenCalledTimes (packages/stative/src/modules/reactive-state/__tests__/index.test.ts:40:37)
+
+  ● ReactiveState › delivers error once when a native terminal callback destroys its own state
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 2
+
+    1: called with 0 arguments
+    2: called with 0 arguments
+
+      36 |         if (method === 'error') {
+      37 |           expect(observer.error.mock.calls).toEqual([[reason]]);
+    > 38 |           expect(observer.complete).not.toHaveBeenCalled();
+         |                                         ^
+      39 |         } else {
+      40 |           expect(observer.complete).toHaveBeenCalledTimes(1);
+      41 |           expect(observer.error).not.toHaveBeenCalled();
+
+      at toHaveBeenCalled (packages/stative/src/modules/reactive-state/__tests__/index.test.ts:38:41)
+
+FAIL core packages/core/src/states/base/base-block/__tests__/index.test.ts
+  ● BaseBlockItem › reads closed late length snapshots from a destroyed initialized fork
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+        4,
+    -   5,
+    +   13,
+      ]
+
+      54 |     source.next('updated again');
+      55 |
+    > 56 |     expect([fork.length.value, fork.baseLength.value]).toEqual([4, 5]);
+         |                                                        ^
+      57 |     expect([fork.length.closed, fork.baseLength.closed]).toEqual([true, true]);
+      58 |     expect(countStateObservers(source)).toBe(observers);
+      59 |     expect([fork.length.value, fork.baseLength.value]).toEqual([4, 5]);
+
+      at Object.toEqual (packages/core/src/states/base/base-block/__tests__/index.test.ts:56:56)
+
+FAIL stative packages/stative/src/__tests__/lifetime-regression.test.ts
+  ● releases retired positional entries on replacement or comparison failure
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+
+      61 |     expect(error.mock.calls).toEqual([[failure]]);
+      62 |     expect(listener.closed).toBe(true);
+    > 63 |     expect(countStateObservers(old)).toBe(0);
+         |                                      ^
+      64 |     expect(destroy).toHaveBeenCalledTimes(1);
+      65 |
+      66 |     list.destroy();
+
+      at toBe (packages/stative/src/__tests__/lifetime-regression.test.ts:63:38)
+
+  ● releases retired keyed entries on replacement or comparison failure
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+
+      61 |     expect(error.mock.calls).toEqual([[failure]]);
+      62 |     expect(listener.closed).toBe(true);
+    > 63 |     expect(countStateObservers(old)).toBe(0);
+         |                                      ^
+      64 |     expect(destroy).toHaveBeenCalledTimes(1);
+      65 |
+      66 |     list.destroy();
+
+      at toBe (packages/stative/src/__tests__/lifetime-regression.test.ts:63:38)
+
+  ● releases a failed switch candidate while retaining the closed output handle
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+
+      159 |   expect(error.mock.calls).toEqual([[failure]]);
+      160 |   expect(destroy).toHaveBeenCalledTimes(1);
+    > 161 |   expect(getReadableClosureScope(owner).closures?.size ?? 0).toBe(0);
+          |                                                              ^
+      162 | });
+      163 |
+      164 | test('drains descriptor resources registered during and after teardown', () => {
+
+      at Object.toBe (packages/stative/src/__tests__/lifetime-regression.test.ts:161:62)
+
+  ● drains descriptor resources registered during and after teardown
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 8
+    + Received  + 1
+
+    - Array [
+    -   Array [
+    -     "during",
+    -   ],
+    -   Array [
+    -     "after",
+    -   ],
+    - ]
+    + Array []
+
+      181 |   owner.track(() => cleanup('after'));
+      182 |
+    > 183 |   expect(cleanup.mock.calls).toEqual([['during'], ['after']]);
+          |                              ^
+      184 |   expect(() => owner.late().value).toThrow('Cannot set up a destroyed state closure.');
+      185 |   expect(countStateObservers(input)).toBe(0);
+      186 |   expect(getReadableClosureScope(owner).closures).toBeNull();
+
+      at Object.toEqual (packages/stative/src/__tests__/lifetime-regression.test.ts:183:30)
+
+FAIL core packages/core/src/states/packs/__tests__/chunk.test.ts
+  ● a destroyed Core handle releases its inputs and retains its published snapshot
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      154 |     })();
+      155 |
+    > 156 |     expect(await collectedByGc(previousBuild)).toBe(true);
+          |                                                ^
+      157 |   expect(retainedCore.value.closed).toBe(true);
+      158 |   expect(retainedCore.value.value).toEqual([1]);
+      159 |   },
+
+      at Object.toBe (packages/core/src/states/packs/__tests__/chunk.test.ts:156:48)
+
+FAIL stative packages/stative/src/__tests__/lifetime-gc.test.ts
+  ● releases once inputs with retained handles (destroyed=false)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      40 |     };
+      41 |     const { handles, refs } = install();
+    > 42 |     expect(await collectedByGc(...refs)).toBe(true);
+         |                                          ^
+      43 |     for (const handle of handles) {
+      44 |       expect(handle.value.value).toBe(1);
+      45 |       handle.destroy();
+
+      at toBe (packages/stative/src/__tests__/lifetime-gc.test.ts:42:42)
+
+  ● releases once inputs with retained handles (destroyed=true)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      40 |     };
+      41 |     const { handles, refs } = install();
+    > 42 |     expect(await collectedByGc(...refs)).toBe(true);
+         |                                          ^
+      43 |     for (const handle of handles) {
+      44 |       expect(handle.value.value).toBe(1);
+      45 |       handle.destroy();
+
+      at toBe (packages/stative/src/__tests__/lifetime-gc.test.ts:42:42)
+
+  ● collects removed native subscriptions while the positional list is still open
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      85 |       const refs = churn();
+      86 |       expect(refs.length).toBeGreaterThanOrEqual(20);
+    > 87 |       expect(await collectedByGc(...refs)).toBe(true);
+         |                                            ^
+      88 |       expect(listener.closed).toBe(false);
+      89 |       expect(list.value.value).toEqual([]);
+      90 |     } finally {
+
+      at toBe (packages/stative/src/__tests__/lifetime-gc.test.ts:87:44)
+
+  ● collects removed native subscriptions while the keyed list is still open
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      85 |       const refs = churn();
+      86 |       expect(refs.length).toBeGreaterThanOrEqual(20);
+    > 87 |       expect(await collectedByGc(...refs)).toBe(true);
+         |                                            ^
+      88 |       expect(listener.closed).toBe(false);
+      89 |       expect(list.value.value).toEqual([]);
+      90 |     } finally {
+
+      at toBe (packages/stative/src/__tests__/lifetime-gc.test.ts:87:44)
+
+  ● collects abandoned cleanup captures after an owner propagates a failure
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      158 |
+      159 |   expect(() => owner.destroy()).toThrow(failure);
+    > 160 |   expect(await collectedByGc(abandoned)).toBe(true);
+          |                                          ^
+      161 |   expect(() => owner.destroy()).not.toThrow();
+      162 | });
+      163 |
+
+      at Object.toBe (packages/stative/src/__tests__/lifetime-gc.test.ts:160:42)
+
+FAIL core packages/core/src/states/packs/__tests__/lifecycle-retention.test.ts
+  ● Core lifecycle retention and cleanup › reads a closed prefix snapshot from an initialized destroyed block without resubscribing
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      54 |
+      55 |     expect(fork.prevPrefixLength?.value).toBe(Infinity);
+    > 56 |     expect(fork.prevPrefixLength?.closed).toBe(true);
+         |                                           ^
+      57 |     expect(countStateObservers(text)).toBe(observers);
+      58 |     core.destroy();
+      59 |     expect(countStateObservers(text)).toBe(0);
+
+      at Object.toBe (packages/core/src/states/packs/__tests__/lifecycle-retention.test.ts:56:43)
+
+FAIL stative packages/stative/src/modules/destructible/__tests__/index.test.ts
+  ● Destructible › retains the existing error boundary and does not repeat failed teardown
+
+    expect(received).toBeNull()
+
+    Received: [[Function anonymous], {"_finalizers": null, "_parentage": null, "closed": false, "initialTeardown": undefined, "unsubscribe": [Function mockConstructor]}, [Function mockConstructor]]
+
+      45 |
+      46 |     expect(() => owner.destroy()).toThrow(error);
+    > 47 |     expect((owner as unknown as { targets: unknown }).targets).toBeNull();
+         |                                                                ^
+      48 |     expect(() => owner.destroy()).not.toThrow();
+      49 |     expect(unsubscribe).not.toHaveBeenCalled();
+      50 |     expect(later).not.toHaveBeenCalled();
+
+      at Object.toBeNull (packages/stative/src/modules/destructible/__tests__/index.test.ts:47:64)
+
+  ● Destructible › immediately clears a target registered after destruction
+
+    expect(jest.fn()).toHaveBeenCalledTimes(expected)
+
+    Expected number of calls: 1
+    Received number of calls: 0
+
+      70 |
+      71 |     expect(owner.track(target)).toBe(target);
+    > 72 |     expect(target.destroy).toHaveBeenCalledTimes(1);
+         |                            ^
+      73 |
+      74 |     owner.destroy();
+      75 |     expect(target.destroy).toHaveBeenCalledTimes(1);
+
+      at Object.toHaveBeenCalledTimes (packages/stative/src/modules/destructible/__tests__/index.test.ts:72:28)
+
+  ● Destructible › propagates a late cleanup error from registration and does not keep the target
+
+    expect(received).toThrow(expected)
+
+    Expected message: "late cleanup"
+
+    Received function did not throw
+
+      85 |     owner.destroy();
+      86 |
+    > 87 |     expect(() => owner.track(cleanup)).toThrow(failure);
+         |                                        ^
+      88 |     expect((owner as unknown as { targets: unknown }).targets).toBeNull();
+      89 |     expect(() => owner.destroy()).not.toThrow();
+      90 |     expect(cleanup).toHaveBeenCalledTimes(1);
+
+      at Object.toThrow (packages/stative/src/modules/destructible/__tests__/index.test.ts:87:40)
+
+Test Suites: 9 failed, 9 total
+Tests:       23 failed, 81 passed, 104 total
+Snapshots:   0 total
+Time:        2.78 s
+Ran all test suites within paths "packages/stative/src/__tests__/lifetime-gc.test.ts", "packages/stative/src/__tests__/lifetime-regression.test.ts", "packages/stative/src/modules/destructible/__tests__/index.test.ts", "packages/stative/src/modules/reactive-state/__tests__/index.test.ts", "packages/stative/src/modules/state-closure/exports/__tests__/switch-map.test.ts", "packages/core/src/states/base/base-block/__tests__/index.test.ts", "packages/core/src/states/base/plugin-builder/__tests__/index.test.ts", "packages/core/src/states/packs/__tests__/chunk.test.ts", "packages/core/src/states/packs/__tests__/lifecycle-retention.test.ts" in 2 projects.

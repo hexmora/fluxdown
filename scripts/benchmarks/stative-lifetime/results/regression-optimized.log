@@ -1,0 +1,9 @@
+Running 2 projects:
+- core
+- stative
+
+Test Suites: 9 passed, 9 total
+Tests:       104 passed, 104 total
+Snapshots:   0 total
+Time:        1.423 s
+Ran all test suites within paths "packages/stative/src/__tests__/lifetime-gc.test.ts", "packages/stative/src/__tests__/lifetime-regression.test.ts", "packages/stative/src/modules/destructible/__tests__/index.test.ts", "packages/stative/src/modules/reactive-state/__tests__/index.test.ts", "packages/stative/src/modules/state-closure/exports/__tests__/switch-map.test.ts", "packages/core/src/states/base/base-block/__tests__/index.test.ts", "packages/core/src/states/base/plugin-builder/__tests__/index.test.ts", "packages/core/src/states/packs/__tests__/chunk.test.ts", "packages/core/src/states/packs/__tests__/lifecycle-retention.test.ts" in 2 projects.

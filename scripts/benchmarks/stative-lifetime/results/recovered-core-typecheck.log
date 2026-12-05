@@ -1,0 +1,6 @@
+$ tsc --noEmit
+src/states/base/plugin-builder/index.ts(130,31): error TS2550: Property 'toReversed' does not exist on type 'T[]'. Do you need to change your target library? Try changing the 'lib' compiler option to 'es2023' or later.
+src/states/base/plugin-builder/index.ts(139,29): error TS2550: Property 'toReversed' does not exist on type 'T[]'. Do you need to change your target library? Try changing the 'lib' compiler option to 'es2023' or later.
+/Users/caorice/code/flowdown-workspace/flowdown-t3-integrated/packages/core:
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] @fluxdown/core@0.14.0 typecheck: `tsc --noEmit`
+Exit status 1
