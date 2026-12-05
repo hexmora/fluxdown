@@ -7,8 +7,8 @@ import type {
 
 import { PluginPriority } from '@fluxdown/types';
 import { isArray } from 'lodash-es';
-import { BehaviorSubject } from 'rxjs';
-import { D, render, S, toReactiveState } from 'stative';
+import { BehaviorSubject, type Subscription } from 'rxjs';
+import { batch, D, MutableState, render, S, toReactiveState } from 'stative';
 
 import { buildPluggables, isPluggableEqual, PluginBuilder } from '..';
 import { countStateObservers } from '../../../../../../../scripts/testing/state';
@@ -451,6 +451,46 @@ describe('PluginBuilder', () => {
     plugins.destroy();
   });
 
+  test.each(['unmount', 'replace'] as const)(
+    'cleans up all uncached plugins on %s even when one throws',
+    (operation) => {
+      const events = MutableState.of(0);
+      const failure = new Error('Plugin teardown failed.');
+      const receive = jest.fn();
+      let listener: Subscription;
+      const Throwing = createPluginClass('throwing', jest.fn(), () => {
+        throw failure;
+      });
+      const Listening = createPluginClass(
+        'listening',
+        () => {
+          listener = events.subscribe(receive);
+        },
+        () => listener.unsubscribe(),
+      );
+      const plugins = MutableState.of<IPluggable<TestPlugin, unknown>[]>([Throwing, Listening]);
+      const closure = render(S([PluginBuilder<TestPlugin>, { plugins, sort: D(false) }]));
+      const [throwing, listening] = closure.value.value;
+
+      events.next(1);
+      if (operation === 'unmount') {
+        expect(() => closure.destroy()).toThrow(failure.message);
+      } else {
+        expect(() => batch(() => plugins.next([]))).toThrow(failure);
+      }
+      expect(() => closure.destroy()).not.toThrow();
+
+      expect(throwing.destroy).toHaveBeenCalledTimes(1);
+      expect(listening.destroy).toHaveBeenCalledTimes(1);
+      expect(countStateObservers(events)).toBe(0);
+      events.next(2);
+      expect(receive.mock.calls).toEqual([[0], [1]]);
+
+      events.destroy();
+      plugins.destroy();
+    },
+  );
+
   test('destroys current instances after a plugin source error', () => {
     const Plugin = createPluginClass('plugin', jest.fn());
     const { closure, plugins, pluginsSubject } = setupBuilder([Plugin]);
@@ -469,6 +509,63 @@ describe('PluginBuilder', () => {
     expect(instance?.destroy).toHaveBeenCalledTimes(1);
 
     plugins.destroy();
+  });
+
+  test('publishes the replacement and propagates the first original retirement error', () => {
+    const first = new Error('first failure');
+    const destroySecond = jest.fn(() => {
+      throw new Error('second failure');
+    });
+    const destroyFirst = jest.fn(() => {
+      throw first;
+    });
+    const destroyReplacement = jest.fn();
+    const A = createPluginClass('a', jest.fn(), destroyFirst);
+    const B = createPluginClass('b', jest.fn(), destroySecond);
+    const Next = createPluginClass('next', jest.fn(), destroyReplacement);
+    const plugins = MutableState.of<IPluggable<TestPlugin, unknown>[]>([A, B]);
+    const closure = render(S([PluginBuilder<TestPlugin>, { plugins, sort: D(false) }]));
+    const output = closure.value;
+    const published = jest.fn();
+    output.subscribe(published);
+
+    const [error] = (() => {
+      try {
+        batch(() => plugins.next([Next]));
+        return [];
+      } catch (failure) {
+        return [failure];
+      }
+    })();
+
+    expect(error).toBe(first);
+    expect(output.value.map(({ key }) => key)).toEqual(['next']);
+    expect(published).toHaveBeenLastCalledWith(output.value);
+
+    closure.destroy();
+
+    expect(destroyFirst).toHaveBeenCalledTimes(1);
+    expect(destroySecond).toHaveBeenCalledTimes(1);
+    expect(destroyReplacement).toHaveBeenCalledTimes(1);
+  });
+
+  test('cleans old and unpublished plugins once when construction destroys the owner', () => {
+    const destroyOld = jest.fn();
+    const destroyNew = jest.fn();
+    const Old = createPluginClass('old', jest.fn(), destroyOld);
+    const Next = createPluginClass('next', () => closure.destroy(), destroyNew);
+    const plugins = MutableState.of<IPluggable<TestPlugin, unknown>[]>([Old]);
+    const closure = render(S([PluginBuilder<TestPlugin>, { plugins, sort: D(false) }]));
+    const output = closure.value;
+    const listener = output.subscribe(() => {});
+
+    expect(() => batch(() => plugins.next([Next]))).not.toThrow();
+    closure.destroy();
+
+    expect(output.value.map(({ key }) => key)).toEqual(['old']);
+    expect(listener.closed).toBe(true);
+    expect([destroyOld.mock.calls.length, destroyNew.mock.calls.length]).toEqual([1, 1]);
+    expect(countStateObservers(plugins)).toBe(0);
   });
 
   test('destroying before initialization constructs no plugins', () => {

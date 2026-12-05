@@ -17,8 +17,13 @@ import {
 } from '../../../__internal__';
 import { ReactiveState } from '../../../reactive-state';
 import { batch } from '../../../state-graph';
-import { FactoryReadableClosure, toClosure } from '../../main';
+import { toClosure } from '../../main';
 import { isStateClosureDescriptor } from '../../utils';
+import {
+  CollectionSubscriptions,
+  type SubscriptionSlot,
+} from '../../utils/collection-subscriptions';
+import { createDeferredClosure } from '../../utils/deferred-closure';
 import { render } from '../render';
 
 type KeyedEntry<T> = {
@@ -46,11 +51,11 @@ export function mapKeyedClosure<T, R>(
   source: StateSource<readonly T[]>,
   mapper: (item: T) => StateClosureSource<R>,
 ): IReadableClosure<R[]> {
-  const closure = FactoryReadableClosure.create(() => {
+  const closure = createDeferredClosure(() => {
     const sourceState = input.value;
 
     const createEntry = (item: T): KeyedEntry<R> => {
-      const child = FactoryReadableClosure.create(() => {
+      const child = createDeferredClosure(() => {
         const childScope = getReadableClosureScope(child);
 
         const result = mapper(item);
@@ -88,22 +93,6 @@ export function mapKeyedClosure<T, R>(
       }
     };
 
-    const releaseEntries = (entries: Iterable<KeyedEntry<R>>) => {
-      const cleanup = new Subscription();
-
-      for (const entry of entries) {
-        cleanup.add(() => {
-          try {
-            entry.subscription?.unsubscribe();
-          } finally {
-            releaseReadableClosure(scope, entry.closure);
-          }
-        });
-      }
-
-      cleanup.unsubscribe();
-    };
-
     let previousItems = sourceState.value;
 
     let entries = new Map<T, KeyedEntry<R>>();
@@ -124,7 +113,9 @@ export function mapKeyedClosure<T, R>(
       initial: slots.map((entry) => entry.value),
       distinctor: shallowEqual,
       emitter: (observer) => {
-        const subscriptions = new Subscription();
+        const subscriptions = new CollectionSubscriptions();
+
+        const sourceSlot: SubscriptionSlot = {};
 
         let stopped = false;
 
@@ -133,6 +124,20 @@ export function mapKeyedClosure<T, R>(
         let completed = false;
 
         let valuesChanged = false;
+
+        const isStopped = () => stopped || state.closed;
+
+        const releaseEntries = (removed: Iterable<KeyedEntry<R>>) => {
+          const cleanup = new Subscription();
+
+          for (const entry of removed) {
+            cleanup.add(subscriptions.take(entry));
+
+            cleanup.add(() => releaseReadableClosure(scope, entry.closure));
+          }
+
+          cleanup.unsubscribe();
+        };
 
         const fail = (error: unknown) => {
           if (!stopped) {
@@ -143,7 +148,7 @@ export function mapKeyedClosure<T, R>(
         };
 
         const refresh = () => {
-          if (stopped) {
+          if (isStopped()) {
             return;
           }
 
@@ -172,9 +177,13 @@ export function mapKeyedClosure<T, R>(
         const scheduleRefresh = () => StateNode.get(state).schedule(refresh);
 
         const connectEntry = (entry: KeyedEntry<R>) => {
+          if (isStopped()) {
+            return;
+          }
+
           let connecting = true;
 
-          entry.subscription = observeState(entry.state, {
+          const subscription = observeState(entry.state, {
             next: (value) => {
               const current = connecting ? entry.state.value : value;
 
@@ -198,7 +207,7 @@ export function mapKeyedClosure<T, R>(
 
           connecting = false;
 
-          subscriptions.add(entry.subscription);
+          subscriptions.add(entry, subscription, isStopped());
         };
 
         const update = (items: readonly T[]) => {
@@ -207,6 +216,7 @@ export function mapKeyedClosure<T, R>(
           }
 
           const created: KeyedEntry<R>[] = [];
+          let removed: KeyedEntry<R>[] = [];
 
           try {
             let prefix = 0;
@@ -265,8 +275,6 @@ export function mapKeyedClosure<T, R>(
               return entry;
             });
 
-            const removed: KeyedEntry<R>[] = [];
-
             for (const [item, entry] of entries) {
               if (!next.has(item)) {
                 removed.push(entry);
@@ -286,7 +294,11 @@ export function mapKeyedClosure<T, R>(
             batch(() => {
               created.forEach(connectEntry);
 
-              releaseEntries(removed);
+              const retired = removed;
+
+              removed = [];
+
+              releaseEntries(retired);
 
               if (valuesChanged) {
                 scheduleRefresh();
@@ -294,30 +306,16 @@ export function mapKeyedClosure<T, R>(
             });
           } catch (error) {
             try {
-              releaseEntries(created);
-            } finally {
-              fail(error);
+              releaseEntries([...removed, ...created]);
+            } catch {
+              // Keep the update failure primary after attempting every release.
             }
+
+            fail(error);
           }
         };
 
-        batch(() => {
-          entries.forEach(connectEntry);
-
-          subscriptions.add(
-            observeState(sourceState, {
-              next: update,
-              error: fail,
-              complete: () => {
-                sourceCompleted = true;
-
-                scheduleRefresh();
-              },
-            }),
-          );
-        });
-
-        return () => {
+        const cleanup = () => {
           stopped = true;
 
           try {
@@ -334,6 +332,38 @@ export function mapKeyedClosure<T, R>(
             }
           }
         };
+
+        try {
+          batch(() => {
+            entries.forEach(connectEntry);
+
+            if (isStopped()) {
+              return;
+            }
+
+            const subscription = observeState(sourceState, {
+              next: update,
+              error: fail,
+              complete: () => {
+                sourceCompleted = true;
+
+                scheduleRefresh();
+              },
+            });
+
+            subscriptions.add(sourceSlot, subscription, isStopped());
+          });
+        } catch (error) {
+          try {
+            cleanup();
+          } catch {
+            // Keep the original connection failure.
+          }
+
+          throw error;
+        }
+
+        return cleanup;
       },
     });
 

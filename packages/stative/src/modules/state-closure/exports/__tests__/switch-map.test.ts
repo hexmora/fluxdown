@@ -19,8 +19,39 @@ import {
   useMap,
   useSwitchMap,
 } from '../../../..';
+import { countStateObservers } from '../../../../../../../scripts/testing/state';
 
 describe('switchMapClosure', () => {
+  test('does not attach a replacement when its mapper unmounts the closure', () => {
+    const selection = MutableState.of(false);
+    const retired = MutableState.of(0);
+    const replacement = MutableState.of(1);
+    const mapper = jest.fn((enabled: boolean) => {
+      if (!enabled) {
+        return retired;
+      }
+
+      closure.destroy();
+
+      return replacement;
+    });
+    const closure: IReadableClosure<number> = switchMapClosure(selection, mapper);
+    const output = closure.value;
+    const next = jest.fn();
+    const subscription = output.subscribe(next);
+
+    selection.next(true);
+
+    expect(subscription.closed).toBe(true);
+    expect(output.value).toBe(0);
+    expect([selection, retired, replacement].map(countStateObservers)).toEqual([0, 0, 0]);
+
+    replacement.next(2);
+    selection.next(false);
+    expect(next.mock.calls).toEqual([[0]]);
+    expect(mapper.mock.calls).toEqual([[false], [true]]);
+  });
+
   test.each(['hook', 'member'] as const)(
     'owns lazy child replacements through the %s API',
     (api) => {

@@ -4,7 +4,7 @@ import { BehaviorSubject, Observable, Subscription } from 'rxjs';
 
 import type { IReactiveState } from '../../type';
 
-import { combineState, mapState, toReactiveState, toState } from '..';
+import { combineState, mapState, switchMapState, toReactiveState, toState } from '..';
 import { ReactiveState } from '../..';
 import { assert, isReactiveStateLike } from '../../../__internal__';
 import { batch } from '../../../..';
@@ -532,6 +532,43 @@ describe('combineState', () => {
     expect(error).toHaveBeenCalledTimes(1);
 
     expect(error).toHaveBeenCalledWith(firstError);
+  });
+});
+
+describe('switchMapState', () => {
+  test('detaches stale dynamic branch subscriptions and remains idempotent after destroy', () => {
+    const selector = new BehaviorSubject(true);
+    const sourceA = new BehaviorSubject('a1');
+    const sourceB = new BehaviorSubject('b1');
+    const switched = switchMapState(
+      selector,
+      (enabled) => (enabled ? sourceA : sourceB),
+      ([enabled, value]) => `${enabled}:${value}`,
+    );
+    const next = jest.fn();
+
+    const subscription = switched.subscribe(next);
+
+    expect(sourceA.observed).toBe(true);
+    expect(sourceB.observed).toBe(false);
+
+    selector.next(false);
+
+    expect(sourceA.observed).toBe(false);
+    expect(sourceB.observed).toBe(true);
+
+    sourceA.next('a2');
+    sourceB.next('b2');
+
+    expect(next.mock.calls).toEqual([['true:a1'], ['false:b1'], ['false:b2']]);
+
+    subscription.unsubscribe();
+    switched.destroy();
+    switched.destroy();
+
+    expect(selector.observed).toBe(false);
+    expect(sourceA.observed).toBe(false);
+    expect(sourceB.observed).toBe(false);
   });
 });
 

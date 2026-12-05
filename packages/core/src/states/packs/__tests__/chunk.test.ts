@@ -7,6 +7,7 @@ import { D, MutableState, render, S } from 'stative';
 import type { HastRoot } from '../../../typings';
 
 import { collectText } from '../../../__tests__/smooth/utils';
+import { collectedByGc } from '../../../../../../scripts/testing/gc';
 import { countStateObservers } from '../../../../../../scripts/testing/state';
 import { BaseRenderer } from '../../../externals';
 import { Core } from '../index';
@@ -112,3 +113,48 @@ test('releases the batch clock, forks, and all input subscriptions', () => {
   expect(text.closed).toBe(false);
   text.destroy();
 });
+
+const testWithGc = globalThis.gc ? test : test.skip;
+
+testWithGc(
+  'a destroyed Core handle releases its inputs and retains its published snapshot',
+  async () => {
+    class CountRenderer extends BaseRenderer<HastRoot, ElementContent, Parent, number> {
+      protected renderItem() {
+        return 1;
+      }
+    }
+
+  const { core: retainedCore, previousBuild } = (() => {
+      const config = { ...build };
+      const configState = MutableState.of(config);
+      const text = MutableState.of('first');
+      const core = render(
+        S([
+          Core<number>,
+          {
+            Renderer: D(CountRenderer),
+            text,
+            build: configState,
+            patches: [],
+            renders: [],
+            mappers: [],
+          },
+        ]),
+      );
+      const observer = core.value.subscribe(() => {});
+
+      text.next('first grows\n\nsecond');
+      text.next('replacement');
+      core.destroy();
+      core.destroy();
+      expect(observer.closed).toBe(true);
+      expect([text, configState].map(countStateObservers)).toEqual([0, 0]);
+      return { core, previousBuild: new WeakRef(config) };
+    })();
+
+    expect(await collectedByGc(previousBuild)).toBe(true);
+  expect(retainedCore.value.closed).toBe(true);
+  expect(retainedCore.value.value).toEqual([1]);
+  },
+);

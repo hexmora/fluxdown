@@ -8,6 +8,12 @@ export class Destructible implements IDestructible {
   protected destroyed = false;
 
   protected clearable<T extends DestructibleTarget>(value: T): T {
+    if (this.destroyed && !this.targets) {
+      clearByTarget(value);
+
+      return value;
+    }
+
     this.targets ??= [];
 
     this.targets.push(value);
@@ -28,10 +34,12 @@ export class Destructible implements IDestructible {
       return;
     }
 
-    for (const target of targets) {
-      clearByTarget(target);
+    try {
+      for (const target of targets) {
+        clearByTarget(target);
+      }
+    } finally {
+      this.targets = null;
     }
-
-    this.targets = null;
   }
 }

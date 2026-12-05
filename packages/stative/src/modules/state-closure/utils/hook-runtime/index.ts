@@ -50,6 +50,8 @@ export class StateClosureHookRuntime {
 
   private initialized = false;
 
+  private destroyed = false;
+
   private readonly slots: HookSlot[] = [];
 
   readonly kind: 'mapper' | 'once';
@@ -63,6 +65,10 @@ export class StateClosureHookRuntime {
   }
 
   private useSlot<T extends HookSlot>(type: T['type'], create: () => T): T {
+    if (this.destroyed) {
+      throw new TypeError('Cannot run hooks in a destroyed state closure.');
+    }
+
     const index = this.cursor;
 
     this.cursor += 1;
@@ -128,7 +134,7 @@ export class StateClosureHookRuntime {
     return StateClosureHookRuntime.run(this, () => {
       const result = read();
 
-      if (this.initialized && this.cursor !== this.slots.length) {
+      if (!this.destroyed && this.initialized && this.cursor !== this.slots.length) {
         throw hookOrderError();
       }
 
@@ -139,6 +145,8 @@ export class StateClosureHookRuntime {
   }
 
   destroy() {
+    this.destroyed = true;
+
     const cleanup = new Subscription();
 
     for (const slot of this.slots.splice(0)) {

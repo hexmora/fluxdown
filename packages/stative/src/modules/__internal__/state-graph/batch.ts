@@ -4,6 +4,8 @@ import type { StateNode } from './node';
 export class StateBatch {
   private static readonly pending = /*#__PURE__*/ new Set<StateNode>();
 
+  private static readonly afterPublish: (() => void)[] = [];
+
   private static depth = 0;
 
   private static flushing = false;
@@ -20,21 +22,39 @@ export class StateBatch {
     let hasError = false;
     let firstError: unknown;
 
+    const recordError = (error: unknown) => {
+      if (!hasError) {
+        hasError = true;
+
+        firstError = error;
+      }
+    };
+
     this.flushing = true;
 
     try {
-      while (this.pending.size > 0) {
-        try {
-          for (const node of this.pending) {
-            node.settle();
+      while (this.pending.size > 0 || this.afterPublish.length > 0) {
+        while (this.pending.size > 0) {
+          try {
+            for (const node of this.pending) {
+              node.settle();
 
-            this.pending.delete(node);
+              this.pending.delete(node);
+            }
+          } catch (error) {
+            recordError(error);
           }
-        } catch (error) {
-          if (!hasError) {
-            hasError = true;
+        }
 
-            firstError = error;
+        if (this.afterPublish.length === 0) {
+          continue;
+        }
+
+        for (const callback of this.afterPublish.splice(0)) {
+          try {
+            callback();
+          } catch (error) {
+            recordError(error);
           }
         }
       }
@@ -57,11 +77,17 @@ export class StateBatch {
     this.pending.delete(node);
   }
 
-  static run<T>(runner: () => T): T {
+  static run<T>(runner: () => T, afterPublish?: () => void): T {
     this.depth += 1;
 
     try {
-      return runner();
+      const result = runner();
+
+      if (afterPublish) {
+        this.afterPublish.push(afterPublish);
+      }
+
+      return result;
     } finally {
       this.depth -= 1;
 

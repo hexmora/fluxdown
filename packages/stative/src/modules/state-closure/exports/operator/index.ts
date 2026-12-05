@@ -1,4 +1,4 @@
-import { Subscription } from 'rxjs';
+import { Subscription, UnsubscriptionError } from 'rxjs';
 import { shallowEqual } from 'shallow-equal';
 
 import type { StateSubscription } from '../../../__internal__';
@@ -12,6 +12,7 @@ import type {
 } from '../render';
 
 import {
+  assert,
   clearWithDescriptorScope,
   getReadableClosureScope,
   isNativeStateLike,
@@ -24,8 +25,13 @@ import {
 import { MutableState } from '../../../mutable-state';
 import { ReactiveState, toState } from '../../../reactive-state';
 import { batch } from '../../../state-graph';
-import { FactoryReadableClosure, toClosure } from '../../main';
+import { toClosure } from '../../main';
 import { isFreshDescriptor, isImmediateDescriptor, StateClosureHookRuntime } from '../../utils';
+import {
+  CollectionSubscriptions,
+  type SubscriptionSlot,
+} from '../../utils/collection-subscriptions';
+import { createDeferredClosure } from '../../utils/deferred-closure';
 import { isReadableClosure } from '../predicates';
 import { render } from '../render';
 
@@ -57,7 +63,7 @@ export function switchMapClosure<S, R>(
   mapper: (value: StateValue<S>) => StateClosureResult<R>,
   distinctor?: Distinctor<R>,
 ): IReadableClosure<R> {
-  const closure = FactoryReadableClosure.create(() => {
+  const closure = createDeferredClosure(() => {
     const input = toState(source);
 
     let cached: [IReactiveState<R>, IReadableClosure<R>] | null = null;
@@ -66,12 +72,16 @@ export function switchMapClosure<S, R>(
       cached = null;
     });
 
-    const handleCreate = (value: StateValue<S>) =>
-      ownReadableClosure(
-        scope,
-        FactoryReadableClosure.create(() => {
-          const result = StateClosureHookRuntime.run(null, () => mapper(value));
+    const handleCreate = (value: StateValue<S>) => {
+      const result = StateClosureHookRuntime.run(null, () => mapper(value));
 
+      if (scope.destroyed) {
+        return null;
+      }
+
+      return ownReadableClosure(
+        scope,
+        createDeferredClosure(() => {
           if (!isImmediateDescriptor(result) && isReactiveStateLike<R>(result)) {
             if (cached && cached[0] === result) {
               return cached[1];
@@ -89,10 +99,15 @@ export function switchMapClosure<S, R>(
           return render<R>(result);
         }),
       );
+    };
 
     let previous = input.value;
 
-    let current = handleCreate(previous);
+    const initial = handleCreate(previous);
+
+    assert(initial, 'Cannot set up a destroyed state closure.');
+
+    let current = initial;
 
     let inner = current.value;
 
@@ -102,7 +117,7 @@ export function switchMapClosure<S, R>(
       distinctor,
 
       emitter: (observer) => {
-        const subscriptions = new Subscription();
+        let sourceSubscription: StateSubscription | undefined;
 
         let subscription: StateSubscription | null = null;
 
@@ -123,17 +138,23 @@ export function switchMapClosure<S, R>(
         };
 
         const handleSubscribe = () => {
-          subscription = observeState(inner, {
+          const connection = observeState(inner, {
             next: handleSchedule,
 
             error: handleError,
 
             complete: handleSchedule,
           });
+
+          if (stopped || state.closed) {
+            connection.unsubscribe();
+          } else {
+            subscription = connection;
+          }
         };
 
         const handleUpdate = () => {
-          if (stopped) {
+          if (stopped || state.closed) {
             return;
           }
 
@@ -143,19 +164,53 @@ export function switchMapClosure<S, R>(
             if (!Object.is(value, previous)) {
               const next = handleCreate(value);
 
-              const nextState = next.value;
+              if (!next) {
+                return;
+              }
 
-              subscription?.unsubscribe();
+              try {
+                const nextState = next.value;
 
-              releaseReadableClosure(scope, current);
+                if (stopped || state.closed) {
+                  releaseReadableClosure(scope, next);
 
-              previous = value;
+                  return;
+                }
 
-              current = next;
+                const oldSubscription = subscription;
 
-              inner = nextState;
+                subscription = null;
+
+                oldSubscription?.unsubscribe();
+
+                releaseReadableClosure(scope, current);
+
+                if (stopped || state.closed) {
+                  releaseReadableClosure(scope, next);
+
+                  return;
+                }
+
+                previous = value;
+
+                current = next;
+
+                inner = nextState;
+              } catch (error) {
+                try {
+                  releaseReadableClosure(scope, next);
+                } catch {
+                  // Keep the failed replacement as the primary error.
+                }
+
+                throw error;
+              }
 
               handleSubscribe();
+
+              if (stopped || state.closed) {
+                return;
+              }
             }
 
             observer.next(inner.value);
@@ -172,33 +227,69 @@ export function switchMapClosure<S, R>(
           }
         };
 
-        batch(() => {
-          handleSubscribe();
+        const cleanup = () => {
+          stopped = true;
 
-          subscriptions.add(
-            observeState(input, {
+          cached = null;
+
+          const finalizers = new Subscription();
+
+          finalizers.add(sourceSubscription);
+
+          sourceSubscription = undefined;
+
+          finalizers.add(subscription ?? undefined);
+
+          subscription = null;
+
+          if (!completed) {
+            finalizers.add(() => releaseReadableClosure(scope, current));
+          }
+
+          try {
+            finalizers.unsubscribe();
+          } catch (error) {
+            if (error instanceof UnsubscriptionError) {
+              throw error.errors[0];
+            }
+
+            throw error;
+          }
+        };
+
+        try {
+          batch(() => {
+            handleSubscribe();
+
+            if (stopped || state.closed) {
+              return;
+            }
+
+            const connection = observeState(input, {
               next: handleSchedule,
 
               error: handleError,
 
               complete: handleSchedule,
-            }),
-          );
-        });
+            });
 
-        return () => {
-          stopped = true;
-
-          cached = null;
-
-          subscriptions.unsubscribe();
-
-          subscription?.unsubscribe();
-
-          if (!completed) {
-            releaseReadableClosure(scope, current);
+            if (stopped || state.closed) {
+              connection.unsubscribe();
+            } else if (!connection.closed) {
+              sourceSubscription = connection;
+            }
+          });
+        } catch (error) {
+          try {
+            cleanup();
+          } catch {
+            // Keep the original connection failure.
           }
-        };
+
+          throw error;
+        }
+
+        return cleanup;
       },
     });
 
@@ -233,7 +324,7 @@ export function mapEachClosure<T, R>(
   mapper: (item: IReadableClosure<T>, index: number) => StateClosureSource<R>,
   itemDistinctor?: Distinctor<T>,
 ): IReadableClosure<R[]> {
-  const closure = FactoryReadableClosure.create(() => {
+  const closure = createDeferredClosure(() => {
     const sourceState = input.value;
 
     const createEntry = (value: T, index: number): CollectionEntry<T, R> => {
@@ -241,7 +332,7 @@ export function mapEachClosure<T, R>(
 
       StateNode.get(item).dependOn(StateNode.get(sourceState), { ordering: true });
 
-      const readable = FactoryReadableClosure.create(() => item);
+      const readable = createDeferredClosure(() => item);
 
       clearWithDescriptorScope(getReadableClosureScope(readable), () => item.destroy());
 
@@ -254,7 +345,7 @@ export function mapEachClosure<T, R>(
 
         const direct = isFreshDescriptor<R>(result);
 
-        child = direct ? render<R>(result) : FactoryReadableClosure.create(() => toClosure(result));
+        child = direct ? render<R>(result) : createDeferredClosure(() => toClosure(result));
 
         if (!direct) {
           ownReadableClosure(getReadableClosureScope(child), readable);
@@ -288,24 +379,6 @@ export function mapEachClosure<T, R>(
       }
     };
 
-    const releaseEntries = (items: CollectionEntry<T, R>[]) => {
-      const cleanup = new Subscription();
-
-      for (const entry of items) {
-        const { subscription, closure: child, inputClosure } = entry;
-
-        cleanup.add(subscription);
-
-        cleanup.add(() => releaseReadableClosure(scope, child));
-
-        if (inputClosure) {
-          cleanup.add(() => releaseReadableClosure(scope, inputClosure));
-        }
-      }
-
-      cleanup.unsubscribe();
-    };
-
     let previousItems = sourceState.value;
     const entries = previousItems.map(createEntry);
 
@@ -313,12 +386,33 @@ export function mapEachClosure<T, R>(
       initial: entries.map((entry) => entry.value),
       distinctor: shallowEqual,
       emitter: (observer) => {
-        const subscriptions = new Subscription();
+        const subscriptions = new CollectionSubscriptions();
+
+        const sourceSlot: SubscriptionSlot = {};
 
         let stopped = false;
         let completed = false;
+        const isStopped = () => stopped || state.closed;
 
         let valuesChanged = false;
+
+        const releaseEntries = (items: CollectionEntry<T, R>[]) => {
+          const cleanup = new Subscription();
+
+          for (const entry of items) {
+            const { closure: child, inputClosure } = entry;
+
+            cleanup.add(subscriptions.take(entry));
+
+            cleanup.add(() => releaseReadableClosure(scope, child));
+
+            if (inputClosure) {
+              cleanup.add(() => releaseReadableClosure(scope, inputClosure));
+            }
+          }
+
+          cleanup.unsubscribe();
+        };
 
         const fail = (error: unknown) => {
           if (stopped) {
@@ -331,7 +425,7 @@ export function mapEachClosure<T, R>(
         };
 
         const refresh = () => {
-          if (stopped) {
+          if (isStopped()) {
             return;
           }
 
@@ -362,9 +456,13 @@ export function mapEachClosure<T, R>(
         };
 
         const connectEntry = (entry: CollectionEntry<T, R>) => {
+          if (isStopped()) {
+            return;
+          }
+
           let connecting = true;
 
-          entry.subscription = observeState(entry.state, {
+          const subscription = observeState(entry.state, {
             next: (value) => {
               const current = connecting ? entry.state.value : value;
 
@@ -388,7 +486,7 @@ export function mapEachClosure<T, R>(
 
           connecting = false;
 
-          subscriptions.add(entry.subscription);
+          subscriptions.add(entry, subscription, isStopped());
         };
 
         const update = (items: readonly T[]) => {
@@ -397,6 +495,7 @@ export function mapEachClosure<T, R>(
           }
 
           const created: CollectionEntry<T, R>[] = [];
+          let removed: CollectionEntry<T, R>[] = [];
 
           try {
             for (let index = entries.length; index < items.length; index++) {
@@ -405,7 +504,7 @@ export function mapEachClosure<T, R>(
 
             const retainedLength = Math.min(entries.length, items.length);
             const previous = previousItems;
-            const removed = items.length < entries.length ? entries.splice(items.length) : [];
+            removed = items.length < entries.length ? entries.splice(items.length) : [];
 
             for (const entry of created) {
               entries.push(entry);
@@ -432,23 +531,42 @@ export function mapEachClosure<T, R>(
 
               created.forEach(connectEntry);
 
-              releaseEntries(removed);
+              const retired = removed;
+
+              removed = [];
+
+              releaseEntries(retired);
 
               if (valuesChanged) {
                 scheduleRefresh();
               }
             });
           } catch (error) {
-            releaseEntries(created);
+            try {
+              releaseEntries([...removed, ...created]);
+            } catch {
+              // Keep the update failure primary after attempting every release.
+            }
+
             fail(error);
           }
         };
 
-        batch(() => {
-          entries.forEach(connectEntry);
+        const cleanup = () => {
+          stopped = true;
 
-          subscriptions.add(
-            observeState(sourceState, {
+          subscriptions.unsubscribe();
+        };
+
+        try {
+          batch(() => {
+            entries.forEach(connectEntry);
+
+            if (isStopped()) {
+              return;
+            }
+
+            const subscription = observeState(sourceState, {
               next: update,
               error: fail,
               complete: () => {
@@ -459,15 +577,25 @@ export function mapEachClosure<T, R>(
                   scheduleRefresh();
                 });
               },
-            }),
-          );
-        });
+            });
 
-        return () => {
-          stopped = true;
+            subscriptions.add(sourceSlot, subscription, isStopped());
+          });
+        } catch (error) {
+          try {
+            try {
+              cleanup();
+            } finally {
+              releaseEntries(entries.splice(0));
+            }
+          } catch {
+            // Keep the original connection failure.
+          }
 
-          subscriptions.unsubscribe();
-        };
+          throw error;
+        }
+
+        return cleanup;
       },
     });
 

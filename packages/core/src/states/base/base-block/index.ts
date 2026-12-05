@@ -2,7 +2,7 @@ import type { IBlockMeta, IBlockState, IBlockStateCloneParams, IRangeState } fro
 import type { IReactiveState, IReadableClosure, StateClosureMode } from 'stative';
 
 import { assert } from '@fluxdown/utils';
-import { BaseStateClosure, toClosure } from 'stative';
+import { BaseStateClosure, ReactiveState, toClosure } from 'stative';
 
 import type { BaseBlockItemInputs, BlockItemClass } from './type';
 
@@ -16,6 +16,10 @@ export abstract class BaseBlockItem<T>
 
   private lengthSource: IReadableClosure<number> | null = null;
 
+  private initialized = false;
+
+  private baseLengthSnapshot?: number | { error: unknown };
+
   constructor(inputs: BaseBlockItemInputs<T>) {
     super(inputs);
 
@@ -26,6 +30,14 @@ export abstract class BaseBlockItem<T>
 
   protected override get mode(): StateClosureMode {
     return 'view';
+  }
+
+  override get value(): IReactiveState<T> {
+    const value = super.value;
+
+    this.initialized = true;
+
+    return value;
   }
 
   get meta(): IReactiveState<IBlockMeta> {
@@ -85,13 +97,29 @@ export abstract class BaseBlockItem<T>
   }
 
   protected getLengthState() {
-    return this.map(this.value, (currentValue) => {
+    const output = this.value;
+
+    if (this.destroyed) {
+      return toClosure(ReactiveState.of(this.lengthOf(output.value)));
+    }
+
+    return this.map(output, (currentValue) => {
       return this.lengthOf(currentValue);
     });
   }
 
   private getBaseLengthState() {
     const { source } = this.inputs;
+
+    if (this.destroyed) {
+      const snapshot = this.baseLengthSnapshot;
+
+      if (typeof snapshot === 'object') {
+        throw snapshot.error;
+      }
+
+      return toClosure(ReactiveState.of(snapshot ?? this.lengthOf(source.value.value)));
+    }
 
     return this.map(source, (currentValue) => {
       return this.lengthOf(currentValue);
@@ -109,5 +137,22 @@ export abstract class BaseBlockItem<T>
       range: toClosure(range ?? this.rangeSource),
       mapper: mapper ?? inputMapper,
     });
+  }
+
+  override destroy() {
+    if (!this.destroyed && this.initialized && !this.baseLengthSource) {
+      try {
+        const source = this.inputs.source.value;
+
+        // A shared source may outlive the block and continue publishing.
+        if (!source.closed) {
+          this.baseLengthSnapshot = this.lengthOf(source.value);
+        }
+      } catch (error) {
+        this.baseLengthSnapshot = { error };
+      }
+    }
+
+    super.destroy();
   }
 }

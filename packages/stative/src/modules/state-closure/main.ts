@@ -257,6 +257,12 @@ export abstract class BaseStateClosure<T, TInputs = void>
       }),
     );
 
+    if (this.destroyed) {
+      subscription.unsubscribe();
+
+      throw new Error('Cannot set up a destroyed state closure.');
+    }
+
     detachWithDescriptorScope(getReadableClosureScope(this), () => subscription.unsubscribe());
 
     // Capture subscription-time events without retaining their buffer after setup.
@@ -274,7 +280,9 @@ export abstract class BaseStateClosure<T, TInputs = void>
       state.complete();
     }
 
-    StateNode.get(state).dependOn(StateNode.get(source));
+    const disconnect = StateNode.get(state).dependOn(StateNode.get(source));
+
+    detachWithDescriptorScope(getReadableClosureScope(this), disconnect);
 
     return state;
   }
@@ -287,11 +295,17 @@ export abstract class BaseStateClosure<T, TInputs = void>
     assert(!this.destroyed, 'Cannot set up a destroyed state closure.');
 
     try {
-      const resolvedSource = resolveResult(StateClosureHookRuntime.run(null, () => this.render()));
+      const result = StateClosureHookRuntime.run(null, () => this.render());
+
+      assert(!this.destroyed, 'Cannot set up a destroyed state closure.');
+
+      const resolvedSource = resolveResult(result);
 
       const directSource = isResolvedClosureSource(resolvedSource)
         ? this.own(resolvedSource.source).value
         : resolvedSource.source;
+
+      assert(!this.destroyed, 'Cannot set up a destroyed state closure.');
 
       const reactiveSource =
         !isResolvedImmediateSource(resolvedSource) && isReactiveStateLike<T>(directSource)
