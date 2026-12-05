@@ -1,6 +1,6 @@
 import type { Root as HastRoot } from 'hast';
 
-import { countHast } from './base/size';
+import { countHast, createHastIndexCache, type HastIndexCache } from './base/size';
 import { copyHastRange } from './base/slice';
 import { IndexedTextContent } from './base/text';
 
@@ -13,17 +13,17 @@ export type HastProjection = {
 };
 
 class IndexedHast implements HastProjection {
-  private lengthValue: number | undefined;
-
   private fullValue: IndexedHast | null | undefined;
 
   constructor(
     readonly root: HastRoot,
     private readonly text: IndexedTextContent,
+    private readonly cache: HastIndexCache,
+    private lengthValue?: number,
   ) {}
 
   get length() {
-    return (this.lengthValue ??= countHast(this.root, this.text));
+    return (this.lengthValue ??= countHast(this.root, this.text, this.cache));
   }
 
   get full(): IndexedHast | null {
@@ -39,9 +39,9 @@ class IndexedHast implements HastProjection {
   }
 
   slice(start: number, end: number): IndexedHast | null {
-    const root = copyHastRange(this.root, start, end, this.text);
+    const range = copyHastRange(this.root, start, end, this.text, this.cache);
 
-    return root ? new IndexedHast(root, this.text) : null;
+    return range ? new IndexedHast(range.root, this.text, this.cache, range.length) : null;
   }
 }
 
@@ -51,5 +51,5 @@ class IndexedHast implements HastProjection {
  * `full` reuses a normalized view; `slice` always copies selected nodes.
  */
 export const createHastProjection = (root: HastRoot): HastProjection => {
-  return new IndexedHast(root, new IndexedTextContent());
+  return new IndexedHast(root, new IndexedTextContent(), createHastIndexCache());
 };

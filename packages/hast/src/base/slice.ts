@@ -2,23 +2,23 @@ import type { Element, ElementContent, Root as HastRoot, RootContent } from 'has
 
 import { ceil, floor, isArray, isNaN, max } from '@fluxdown/utils';
 
+import type { HastIndexCache } from './size';
 import type { TextContent } from './text';
 
 import { isHiddenTagName } from '../content';
-import {
-  getIgnoredTableWhitespaceIndexes,
-  isTableColumnDefinition,
-  isTableStructureTagName,
-} from './content';
+import { cloneParent, isTableColumnDefinition, isTableStructureTagName } from './content';
+import { tableWhitespace } from './size';
 
 type SliceFrame = {
   node: HastRoot | Element;
   children: readonly RootContent[];
   childIndex: number;
   output: ElementContent[];
-  ignoredTableWhitespace: readonly number[];
+  ignoredTableWhitespace: ReadonlySet<number> | undefined;
   tableDepth: number;
   hasSelection: boolean;
+  start: number;
+  complete: boolean;
 };
 
 const normalizeIndex = (index: number) => {
@@ -34,7 +34,8 @@ export const copyHastRange = (
   startIndex: number,
   endIndex: number,
   text: TextContent,
-): HastRoot | null => {
+  cache?: HastIndexCache,
+): { root: HastRoot; length: number | undefined } | null => {
   if (
     !root ||
     typeof root !== 'object' ||
@@ -59,13 +60,15 @@ export const copyHastRange = (
       children: root.children,
       childIndex: 0,
       output: [],
-      ignoredTableWhitespace: getIgnoredTableWhitespaceIndexes(undefined, root.children),
+      ignoredTableWhitespace: tableWhitespace(root, undefined, cache),
       tableDepth: 0,
       hasSelection: false,
+      start: 0,
+      complete: true,
     },
   ];
   let cursor = 0;
-  let result: HastRoot | null = null;
+  let length: number | undefined = 0;
 
   while (frames.length > 0) {
     const frame = frames[frames.length - 1];
@@ -74,7 +77,8 @@ export const copyHastRange = (
       break;
     }
 
-    if (cursor >= end && frame.tableDepth === 0) {
+    if (cursor >= end && frame.tableDepth === 0 && frame.childIndex < frame.children.length) {
+      frame.complete = false;
       frame.childIndex = frame.children.length;
     }
 
@@ -83,16 +87,20 @@ export const copyHastRange = (
 
       if (frame.node.type === 'root') {
         if (frame.hasSelection) {
-          result = {
-            ...frame.node,
-            children: frame.output,
-          };
+          return { root: cloneParent(frame.node, frame.output), length };
         }
 
         continue;
       }
 
       const parentFrame = frames[frames.length - 1];
+
+      if (frame.complete) {
+        cache?.lengths.set(frame.node, cursor - frame.start);
+      } else if (parentFrame) {
+        parentFrame.complete = false;
+      }
+
       const belongsToRetainedTable =
         parentFrame !== undefined &&
         frame.tableDepth > 0 &&
@@ -100,10 +108,7 @@ export const copyHastRange = (
         isTableStructureTagName(frame.node.tagName);
 
       if (parentFrame && (frame.hasSelection || belongsToRetainedTable)) {
-        parentFrame.output.push({
-          ...frame.node,
-          children: frame.output,
-        });
+        parentFrame.output.push(cloneParent(frame.node, frame.output));
 
         if (frame.hasSelection) {
           parentFrame.hasSelection = true;
@@ -123,16 +128,19 @@ export const copyHastRange = (
 
     if (node.type === 'text') {
       if (cursor >= end) {
+        frame.complete = false;
         continue;
       }
 
-      if (frame.ignoredTableWhitespace.includes(childIndex)) {
+      if (frame.ignoredTableWhitespace?.has(childIndex)) {
         continue;
       }
 
       if (start <= cursor && end === Infinity) {
         if (node.value.length > 0) {
           frame.output.push(text.copy(node));
+          length = undefined;
+          frame.complete = false;
 
           frame.hasSelection = true;
         }
@@ -143,9 +151,14 @@ export const copyHastRange = (
       const selection = text.slice(node, start - cursor, end - cursor);
 
       cursor += selection.length;
+      frame.complete &&= selection.complete;
 
       if (selection.node) {
         frame.output.push(selection.node);
+
+        if (length !== undefined) {
+          length += selection.selected;
+        }
 
         frame.hasSelection = true;
       }
@@ -165,28 +178,23 @@ export const copyHastRange = (
 
     if (isTableColumnDefinition(tagName)) {
       if (frame.tableDepth > 0) {
-        frame.output.push({
-          ...node,
-          children: [],
-        });
+        frame.output.push(cloneParent(node, []));
       }
 
       continue;
     }
 
-    if (node.children.length === 0) {
+    if (!Array.isArray(node.children) || node.children.length === 0) {
       if (isTableStructureTagName(tagName)) {
         if (frame.tableDepth > 0 && tagName !== 'table') {
-          frame.output.push({
-            ...node,
-            children: [],
-          });
+          frame.output.push(cloneParent(node, []));
         }
 
         continue;
       }
 
       if (cursor >= end) {
+        frame.complete = false;
         continue;
       }
 
@@ -194,17 +202,29 @@ export const copyHastRange = (
       cursor += 1;
 
       if (nodeStart >= start && nodeStart < end) {
-        frame.output.push({
-          ...node,
-          children: [],
-        });
+        frame.output.push(cloneParent(node, []));
         frame.hasSelection = true;
+
+        if (length !== undefined) {
+          length += 1;
+        }
       }
 
       continue;
     }
 
-    if (cursor >= end && (tagName === 'table' || !isTableStructureTagName(tagName))) {
+    const needsTableContext =
+      frame.tableDepth > 0 && tagName !== 'table' && isTableStructureTagName(tagName);
+
+    if (cursor >= end && !needsTableContext) {
+      frame.complete = false;
+      continue;
+    }
+
+    const known = cache?.lengths.get(node);
+
+    if (known !== undefined && (known === 0 || cursor + known <= start) && !needsTableContext) {
+      cursor += known;
       continue;
     }
 
@@ -213,11 +233,13 @@ export const copyHastRange = (
       children: node.children,
       childIndex: 0,
       output: [],
-      ignoredTableWhitespace: getIgnoredTableWhitespaceIndexes(tagName, node.children),
+      ignoredTableWhitespace: tableWhitespace(node, tagName, cache),
       tableDepth: frame.tableDepth + (tagName === 'table' ? 1 : 0),
       hasSelection: false,
+      start: cursor,
+      complete: true,
     });
   }
 
-  return result;
+  return null;
 };

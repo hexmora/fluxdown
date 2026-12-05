@@ -1,12 +1,11 @@
 import type { Parent, RootContent } from 'mdast';
 
-import { assert, castArray, first, isString, isUndefined, last } from '@fluxdown/utils';
+import { assert } from '@fluxdown/utils';
 
-import type { ProcessMdastParams } from './type';
+import type { ProcessMdastParams, ProcessMdastRunnerParams } from './type';
 import type { ProcessFrame } from './utils';
 
-import { isMdastParent } from '../detect';
-import { getChildren, getIndex } from './utils';
+import { getIndex, getParents, insertChildren, pushChildren } from './utils';
 
 export * from './type';
 
@@ -19,64 +18,45 @@ export const processMdast = <T extends RootContent | Parent>({
   rightFirst = false,
   scope = 'tree',
 }: ProcessMdastParams<T>) => {
-  const singleType = isString(allows) ? allows : undefined;
-
-  const types = isUndefined(allows) || singleType ? undefined : castArray(allows);
-
   let stopped = false;
-
   let skipped = false;
+  let visiting = false;
 
-  let closed = false;
-
-  const stack: ProcessFrame<T>[] = [{ parents: [], node: root }];
-
-  // Post/in-order revisits parents, including siblings inserted by earlier runners.
-  const seen = order === 'pre' ? undefined : new WeakMap<Parent | RootContent, true>();
-
-  const isAllowedNode = (type: string): boolean => {
-    if (singleType) {
-      return type === singleType;
+  const stack: ProcessFrame<T>[] = [{ node: root }];
+  const active = new Set<Parent | RootContent>();
+  const types = Array.isArray(allows) && allows.length > 4 ? new Set(allows) : undefined;
+  const isAllowed = (type: string) => {
+    if (typeof allows === 'string') {
+      return type === allows;
     }
 
-    return !types || types.includes(type);
+    return types ? types.has(type) : !allows || allows.includes(type);
   };
 
   const assertOpen = (name: 'break' | 'skipTree') => {
-    if (closed) {
+    if (!visiting) {
       throw Error(`processMdast: ${name} must be called during a visit`);
     }
   };
 
   const breakWalk = () => {
     assertOpen('break');
-
     stopped = true;
   };
 
   const skipTree = () => {
     assertOpen('skipTree');
-
     skipped = true;
   };
 
-  const visit = ({ node, parents, hintIndex }: ProcessFrame<T>) => {
-    if (!isAllowedNode(node.type)) {
-      return;
-    }
+  const visit = (frame: ProcessFrame<T>, parent: Parent | undefined, index: number | undefined) => {
+    const { node } = frame;
 
-    const parent = first(parents);
-
-    const index = parent ? getIndex(parent, node, hintIndex) : undefined;
-
-    if (index === -1) {
-      return;
-    }
-
-    runner({
+    const deep = frame.parent?.parent?.parent?.parent !== undefined;
+    const params: ProcessMdastRunnerParams<T> = {
       node,
       parent,
-      parents,
+      parents: deep ? [] : getParents(frame.parent),
       index,
       break: breakWalk,
       skipTree,
@@ -89,79 +69,162 @@ export const processMdast = <T extends RootContent | Parent>({
 
         assert(offset !== -1, 'processMdast: cannot insert next to a detached node');
 
-        parent.children.splice(
+        insertChildren(
+          parent.children,
           replaceCurrent ? offset : offset + 1,
           replaceCurrent ? 1 : 0,
-          ...content,
+          content,
         );
       },
-    });
-  };
+    };
 
-  while (stack.length) {
-    const frame = stack.pop();
+    if (deep) {
+      let parents: Parent[] | undefined;
 
-    assert(frame, 'processMdast: missing stack frame');
-
-    const { node } = frame;
-
-    const children = getChildren(frame, rightFirst, scope);
-
-    switch (order) {
-      case 'pre': {
-        visit(frame);
-
-        if (!skipped && children) {
-          stack.push(...children);
-        }
-
-        break;
-      }
-
-      case 'post': {
-        const pending = children ? children.filter(({ node: child }) => !seen?.get(child)) : null;
-
-        if (pending && pending.length > 0) {
-          stack.push(frame, ...pending);
-        } else {
-          visit(frame);
-
-          seen?.set(node, true);
-        }
-
-        break;
-      }
-
-      case 'in': {
-        const split =
-          isMdastParent(node) &&
-          children !== null &&
-          children.every(({ node: child }) => !seen?.get(child));
-
-        if (split) {
-          const next = last(children);
-
-          stack.push(...children.slice(0, -1), frame);
-
-          if (next) {
-            stack.push(next);
-          }
-        } else {
-          visit(frame);
-
-          seen?.set(node, true);
-        }
-
-        break;
-      }
+      Object.defineProperty(params, 'parents', {
+        enumerable: true,
+        configurable: true,
+        get: () => (parents ??= getParents(frame.parent)),
+        set: (value: Parent[]) => {
+          parents = value;
+        },
+      });
     }
 
+    visiting = true;
+
+    try {
+      runner(params);
+    } finally {
+      visiting = false;
+    }
+  };
+
+  while (stack.length > 0) {
     if (stopped) {
       break;
     }
 
-    skipped = false;
-  }
+    const frame = stack.pop()!;
+    const { node, phase } = frame;
 
-  closed = true;
+    if (phase === 'exit') {
+      active.delete(node);
+      continue;
+    }
+
+    const parent = frame.parent?.node as Parent | undefined;
+    const index = parent ? getIndex(parent, node, frame.hintIndex) : undefined;
+
+    if (index === -1) {
+      if (phase === 'post') {
+        active.delete(node);
+      }
+
+      continue;
+    }
+
+    skipped = false;
+
+    const allowed = isAllowed(node.type);
+
+    if (phase === 'in') {
+      if (allowed) {
+        visit(frame, parent, index);
+      }
+
+      continue;
+    }
+
+    const children = (node as Parent).children;
+
+    if (!Array.isArray(children) || children.length === 0) {
+      if (allowed) {
+        visit(frame, parent, index);
+      }
+
+      if (phase === 'post') {
+        active.delete(node);
+      }
+
+      continue;
+    }
+
+    if (order === 'post' || (order === 'pre' && !allowed)) {
+      // Without an immediate callback, the stack itself can hold the snapshot.
+      const firstChild = stack.length + 1;
+      stack.push(frame);
+      pushChildren(frame, children, active, rightFirst, scope, stack);
+
+      if (stack.length > firstChild) {
+        active.add(node);
+
+        if (order === 'post') {
+          frame.phase = 'post';
+          frame.seen ??= new WeakSet();
+
+          for (let child = firstChild; child < stack.length; child += 1) {
+            frame.seen.add(stack[child]!.node);
+          }
+        } else {
+          frame.phase = 'exit';
+        }
+      } else {
+        stack.pop();
+
+        if (order === 'post') {
+          if (allowed) {
+            visit(frame, parent, index);
+          }
+
+          if (phase === 'post') {
+            active.delete(node);
+          }
+        }
+      }
+
+      continue;
+    }
+
+    const pending: ProcessFrame<T>[] = [];
+    pushChildren(frame, children, active, rightFirst, scope, pending);
+
+    if (order === 'pre') {
+      visit(frame, parent, index);
+
+      if (skipped || stopped) {
+        continue;
+      }
+    }
+
+    if (pending.length === 0) {
+      if (order !== 'pre' && allowed) {
+        visit(frame, parent, index);
+      }
+
+      continue;
+    }
+
+    active.add(node);
+
+    if (order === 'in') {
+      const first = pending.pop()!;
+      stack.push({ node, phase: 'exit' });
+
+      for (const child of pending) {
+        stack.push(child);
+      }
+
+      frame.phase = 'in';
+      stack.push(frame, first);
+      continue;
+    }
+
+    frame.phase = 'exit';
+    stack.push(frame);
+
+    for (const child of pending) {
+      stack.push(child);
+    }
+  }
 };

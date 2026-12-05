@@ -49,6 +49,8 @@ interface RawAttribute {
   value: string;
 }
 
+const COMMENT_CLOSE = /--!?>/g;
+
 const GFM_TAGFILTER_EXPRESSION =
   /<(\/?)(iframe|noembed|noframes|plaintext|script|style|textarea|title|xmp)(?=[\t\n\f\r />])/gi;
 
@@ -1122,15 +1124,16 @@ class RawHtmlFragmentBuilder {
         return contentStart + 2;
       }
 
-      const closePos = input.indexOf('-->', contentStart);
+      COMMENT_CLOSE.lastIndex = contentStart;
+      const close = COMMENT_CLOSE.exec(input);
 
-      if (closePos === -1) {
+      if (!close) {
         this.appendNode({ type: 'comment', value: input.slice(contentStart) });
         return len;
       }
 
-      this.appendNode({ type: 'comment', value: input.slice(contentStart, closePos) });
-      return closePos + 3;
+      this.appendNode({ type: 'comment', value: input.slice(contentStart, close.index) });
+      return close.index + close[0].length;
     }
 
     // DOCTYPE: ignored in fragment mode (matching parse5 fragment parser)

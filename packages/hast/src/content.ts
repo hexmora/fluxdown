@@ -2,6 +2,9 @@
 const HIDDEN_TAG_NAMES = ['script', 'style', 'template'];
 
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+const WHITESPACE = /\s/;
+const OPEN_PUNCTUATION = /[\p{Ps}\p{Pi}]$/u;
+const CLOSE_PUNCTUATION = /^[\p{Pe}\p{Pf},.!?:;。、，．！？：；]/u;
 
 const SEGMENTER =
   typeof Intl === 'undefined' || typeof Intl.Segmenter !== 'function'
@@ -13,7 +16,6 @@ const SEGMENTER =
 export const getTextUnits = function* (value: string): Generator<string> {
   if (!SEGMENTER) {
     yield* value;
-
     return;
   }
 
@@ -22,27 +24,31 @@ export const getTextUnits = function* (value: string): Generator<string> {
   }
 };
 
-const splitTextWords = function* (value: string): Generator<string> {
-  let word = '';
+const breaksWord = (previous: string, next: string, hasCjk: boolean, nextHasCjk: boolean) =>
+  WHITESPACE.test(previous) ||
+  WHITESPACE.test(next) ||
+  ((hasCjk || nextHasCjk) && !CLOSE_PUNCTUATION.test(next) && !OPEN_PUNCTUATION.test(previous));
+
+const wordRanges = function* (value: string) {
+  let previous = '';
+  let hasCjk = false;
+  let cursor = 0;
 
   for (const unit of getTextUnits(value)) {
-    if (
-      word &&
-      (/\s/.test(word + unit) ||
-        (CJK.test(word + unit) &&
-          !/^[\p{Pe}\p{Pf},.!?:;。、，．！？：；]/u.test(unit) &&
-          !/[\p{Ps}\p{Pi}]$/u.test(word)))
-    ) {
-      yield word;
+    const unitHasCjk = CJK.test(unit);
 
-      word = unit;
-    } else {
-      word += unit;
+    if (previous && breaksWord(previous, unit, hasCjk, unitHasCjk)) {
+      yield { end: cursor, hasCjk };
+      hasCjk = false;
     }
+
+    hasCjk ||= unitHasCjk;
+    previous = unit;
+    cursor += unit.length;
   }
 
-  if (word) {
-    yield word;
+  if (cursor > 0) {
+    yield { end: cursor, hasCjk };
   }
 };
 
@@ -50,54 +56,63 @@ export const getTextWords = function* (
   value: string,
   { mergeCjk = false }: { mergeCjk?: boolean } = {},
 ): Generator<string> {
-  if (!mergeCjk) {
-    yield* splitTextWords(value);
+  let start = 0;
+  let end = 0;
+  let previousCjk = false;
 
-    return;
-  }
-
-  let previous = '';
-
-  for (const word of splitTextWords(value)) {
-    if (previous && CJK.test(previous) && CJK.test(word)) {
-      previous += word;
-    } else {
-      if (previous) {
-        yield previous;
-      }
-
-      previous = word;
+  for (const word of wordRanges(value)) {
+    if (end > start && !(mergeCjk && previousCjk && word.hasCjk)) {
+      yield value.slice(start, end);
+      start = end;
     }
+
+    end = word.end;
+    previousCjk = word.hasCjk;
   }
 
-  if (previous) {
-    yield previous;
+  if (end > start) {
+    yield value.slice(start, end);
   }
 };
 
 export const getTextWordStart = (units: readonly string[], index: number) => {
+  if (Number.isNaN(index) || index <= 0 || units.length === 0) {
+    return 0;
+  }
+
+  if (index >= units.length) {
+    return units.length;
+  }
+
+  index = Math.floor(index);
+
+  if (WHITESPACE.test(units[index]!)) {
+    return index;
+  }
+
   let start = index;
 
-  while (start > 0 && !/\s/.test(units[start - 1]!)) {
+  while (start > 0 && !WHITESPACE.test(units[start - 1]!)) {
     start -= 1;
-
-    if (CJK.test(units[start]!)) {
-      break;
-    }
   }
 
-  // Only inspect the current word and its nearest CJK or whitespace boundary.
-  for (const word of getTextWords(units.slice(start, index + 1).join(''))) {
-    const end = start + [...getTextUnits(word)].length;
+  let previous = units[start]!;
+  let hasCjk = CJK.test(previous);
 
-    if (end > index) {
-      return start;
+  for (let cursor = start + 1; cursor <= index; cursor += 1) {
+    const unit = units[cursor]!;
+    const unitHasCjk = CJK.test(unit);
+
+    if (breaksWord(previous, unit, hasCjk, unitHasCjk)) {
+      start = cursor;
+      hasCjk = false;
     }
 
-    start = end;
+    previous = unit;
+    hasCjk ||= unitHasCjk;
   }
 
-  return index;
+  return start;
 };
 
 export const isHiddenTagName = (tagName: string) => {

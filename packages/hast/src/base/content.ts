@@ -1,6 +1,6 @@
-import type { RootContent, Text } from 'hast';
+import type { Element, Root, RootContent, Text } from 'hast';
 
-import { uniq } from '@fluxdown/utils';
+import { cloneDeep } from '@fluxdown/utils';
 
 // oxlint-disable-next-line unicorn/prefer-set-has -- Fixed lookup tables use arrays by convention.
 const TABLE_STRUCTURE_TAG_NAMES = [
@@ -43,78 +43,103 @@ export const getIgnoredTableWhitespaceIndexes = (
   parentTagName: string | undefined,
   children: readonly RootContent[],
 ) => {
-  const result: number[] = [];
+  const layout = parentTagName !== undefined && TABLE_LAYOUT_TAG_NAMES.includes(parentTagName);
 
-  if (parentTagName !== undefined && TABLE_LAYOUT_TAG_NAMES.includes(parentTagName.toLowerCase())) {
-    for (let index = 0; index < children.length; index += 1) {
-      const child = children[index];
-
-      if (child?.type === 'text' && isTableWhitespace(child)) {
-        result.push(index);
-      }
-    }
-
-    return result;
+  if (!layout && children.length < 2) {
+    return undefined;
   }
 
-  const scan = (start: number, end: number, step: -1 | 1) => {
-    let tableIsReachable = false;
+  let ignored: Set<number> | undefined;
+  let pending: number[] | undefined;
+  let followsTable = false;
 
-    for (let index = start; index !== end; index += step) {
-      const sibling = children[index];
+  for (let index = 0; index < children.length; index += 1) {
+    const child = children[index];
 
-      if (!sibling) {
+    if (!child || child.type === 'comment' || child.type === 'doctype') {
+      continue;
+    }
+
+    if (child.type === 'text') {
+      if (child.value.length === 0) {
         continue;
       }
 
-      if (sibling.type === 'element') {
-        tableIsReachable = isTableStructureTagName(sibling.tagName);
-        continue;
-      }
-
-      if (sibling.type === 'text') {
-        if (sibling.value.length === 0) {
-          continue;
+      if (isTableWhitespace(child)) {
+        if (layout || followsTable) {
+          (ignored ??= new Set()).add(index);
+        } else {
+          (pending ??= []).push(index);
         }
 
-        if (isTableWhitespace(sibling)) {
-          if (tableIsReachable) {
-            result.push(index);
-          }
-
-          continue;
-        }
-
-        tableIsReachable = false;
         continue;
-      }
-
-      if (sibling.type !== 'comment' && sibling.type !== 'doctype') {
-        tableIsReachable = false;
       }
     }
-  };
 
-  scan(0, children.length, 1);
-  scan(children.length - 1, -1, -1);
+    followsTable = child.type === 'element' && isTableStructureTagName(child.tagName);
 
-  return uniq(result);
+    if (pending?.length) {
+      if (followsTable) {
+        ignored ??= new Set();
+
+        for (const sibling of pending) {
+          ignored.add(sibling);
+        }
+      }
+
+      pending.length = 0;
+    }
+  }
+
+  return ignored;
+};
+
+const copyMetadata = (node: Element | Root | Text) => {
+  if (node.data !== undefined) {
+    node.data = cloneDeep(node.data);
+  }
+
+  if (node.position !== undefined) {
+    node.position = {
+      ...node.position,
+      start: { ...node.position.start },
+      end: { ...node.position.end },
+    };
+  }
+};
+
+export const cloneParent = <T extends Element | Root>(node: T, children: T['children']): T => {
+  const result = { ...node, children };
+
+  copyMetadata(result);
+
+  if (result.type === 'element') {
+    const properties = { ...result.properties };
+
+    for (const key in properties) {
+      if (Object.hasOwn(properties, key)) {
+        const value = properties[key];
+
+        if (Array.isArray(value)) {
+          properties[key] = value.slice();
+        }
+      }
+    }
+
+    result.properties = properties;
+  }
+
+  return result;
 };
 
 export const cloneTextFragment = (node: Text, value: string): Text => {
-  if (!isWhitespaceWithLineBreak(value)) {
-    return {
-      ...node,
-      value,
-    };
+  const result = { ...node, value };
+
+  copyMetadata(result);
+
+  if (isWhitespaceWithLineBreak(value)) {
+    result.data = { ...result.data, [PRESERVED_WHITESPACE_DATA_KEY]: true };
   }
 
-  return {
-    ...node,
-    value,
-    data: {
-      ...node.data,
-      [PRESERVED_WHITESPACE_DATA_KEY]: true,
-    },
-  };
+  return result;
 };

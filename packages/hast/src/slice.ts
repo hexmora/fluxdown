@@ -8,5 +8,5 @@ export const sliceHast = (
   startIndex: number,
   endIndex: number,
 ): HastRoot | null => {
-  return copyHastRange(root, startIndex, endIndex, textContent);
+  return copyHastRange(root, startIndex, endIndex, textContent)?.root ?? null;
 };
