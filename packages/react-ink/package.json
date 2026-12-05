@@ -1,6 +1,6 @@
 {
   "name": "@fluxdown/react-ink",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Streaming Markdown renderer for React Ink terminal AI chat, with terminal components, syntax repair, and smooth output.",
   "keywords": [
     "ai-chat",

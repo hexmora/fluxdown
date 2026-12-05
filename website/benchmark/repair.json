@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-03T06:05:09.726Z",
-    "date": "2026-12-03",
+    "generatedAt": "2026-12-05T18:46:25.238Z",
+    "date": "2026-12-05",
     "cases": 1327,
     "framesPerLibrary": 35741,
     "categories": [
@@ -20,9 +20,9 @@
       "歧义与普通文本"
     ],
     "corpusSha256": "ee09f8c62fde6b56f8263f4aa959dd9ba282956f028ec19681b6851585e51251",
-    "fluxdownCommit": "4ef17978992bac517c16abf44a34907580220c2f",
+    "fluxdownCommit": "0a993695342845c11251bdad052af66055f5b2b1",
     "fluxdownSourceHash": "874380bf31b163029e1aa763b9a6471418b241313623dd08e58966a45891a976",
-    "lockfileSha256": "5ad4a8beced19922422d5b9db584dde1cdf55106dd1d7103e6adc87ac78bf557",
+    "lockfileSha256": "c592119b9744b8d3538ec752379489ef4e031ef0055dab8e9743a299ce9a25a0",
     "source": "workspace release candidate",
     "environment": {
       "node": "v24.22.1",
