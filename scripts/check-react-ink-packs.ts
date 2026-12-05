@@ -58,7 +58,7 @@ createElement(ChunkRenderer, { Raw: null, start: 0, duration: 400 }, 'chunk');
 
 createElement(ScaleRenderer, { Raw: null, start: 0, duration: 400, from: 0, blur: 0.08 }, 'scale');
 
-createElement(ShadRenderer, { Raw: null, leading: 'ready', active: 'incoming', isActive: true, maskWidth: 4 });
+createElement(ShadRenderer, { Raw: null, start: 0, duration: 400 }, 'shad');
 
 createElement(SuffixRenderer, { Raw: null, type: 'cursor' });
 
