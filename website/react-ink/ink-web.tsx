@@ -1,278 +1,391 @@
 import type { BoxProps, NewlineProps, TextProps } from 'ink';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ForwardedRef, ReactNode } from 'react';
 
-import { forwardRef } from 'react';
+import { clamp, isFunction } from '@fluxdown/utils';
+import {
+  createContext,
+  forwardRef,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
-const ANSI_COLORS: Record<string, string> = {
-  black: '#1e1e2e',
-  red: '#f38ba8',
-  green: '#a6e3a1',
-  yellow: '#f9e2af',
-  blue: '#89b4fa',
-  magenta: '#cba6f7',
-  cyan: '#94e2d5',
-  white: '#cdd6f4',
-  gray: '#7f849c',
-  grey: '#7f849c',
-  blackBright: '#585b70',
-  redBright: '#f38ba8',
-  greenBright: '#a6e3a1',
-  yellowBright: '#f9e2af',
-  blueBright: '#89b4fa',
-  magentaBright: '#cba6f7',
-  cyanBright: '#94e2d5',
-  whiteBright: '#ffffff',
+import type {
+  InkNode,
+  InkTerminalScreenProps,
+  StyledRun,
+  TerminalCellStyle,
+  TerminalRow,
+  TerminalSize,
+  TerminalSpan,
+} from './type';
+
+import { isCellStyleEqual, resolveColor } from './chars';
+import { DEFAULT_TERMINAL_COLS, MAX_TERMINAL_COLS, MIN_TERMINAL_COLS } from './consts';
+import styles from './ink-web.module.scss';
+import { renderInkTreeToGrid } from './layout';
+
+type InkElementRecord =
+  | { kind: 'box'; props: BoxProps }
+  | { kind: 'text'; props: TextProps }
+  | { kind: 'spacer' };
+
+interface InkHost {
+  setRecord: (element: Element, record: InkElementRecord) => void;
+
+  deleteRecord: (element: Element) => void;
+
+  scheduleRender: () => void;
+}
+
+interface InkController {
+  registry: WeakMap<Element, InkElementRecord>;
+
+  host: InkHost;
+
+  scheduled: boolean;
+
+  flush: () => void;
+}
+
+const InkHostContext = createContext<InkHost | null>(null);
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+const createInkController = (): InkController => {
+  const registry = new WeakMap<Element, InkElementRecord>();
+
+  const controller: InkController = {
+    registry,
+    scheduled: false,
+    flush: () => {},
+    host: {
+      setRecord: (element, record) => {
+        registry.set(element, record);
+      },
+      deleteRecord: (element) => {
+        registry.delete(element);
+      },
+      scheduleRender: () => {
+        if (controller.scheduled) {
+          return;
+        }
+
+        controller.scheduled = true;
+
+        queueMicrotask(() => {
+          controller.flush();
+        });
+      },
+    },
+  };
+
+  return controller;
 };
 
-const ROW_HEIGHT = 1.5;
+const assignRef = <T,>(ref: ForwardedRef<T> | undefined, value: T | null): void => {
+  if (!ref) {
+    return;
+  }
 
-const toColor = (value: string | undefined): string | undefined => {
-  if (!value || value === 'transparent') {
+  if (isFunction(ref)) {
+    ref(value);
+  } else {
+    ref.current = value;
+  }
+};
+
+const areRowsEqual = (left: TerminalRow[], right: TerminalRow[]): boolean => {
+  if (left.length !== right.length) {
+    return false;
+  }
+
+  for (let rowIndex = 0; rowIndex < left.length; rowIndex += 1) {
+    const leftSpans = left[rowIndex].spans;
+
+    const rightSpans = right[rowIndex].spans;
+
+    if (leftSpans.length !== rightSpans.length) {
+      return false;
+    }
+
+    for (let spanIndex = 0; spanIndex < leftSpans.length; spanIndex += 1) {
+      const a = leftSpans[spanIndex];
+
+      const b = rightSpans[spanIndex];
+
+      if (a.text !== b.text || a.cellWidth !== b.cellWidth || !isCellStyleEqual(a.style, b.style)) {
+        return false;
+      }
+    }
+  }
+
+  return true;
+};
+
+const mergeTextStyle = (base: TerminalCellStyle, props: TextProps): TerminalCellStyle => {
+  return {
+    fg: props.color !== undefined ? resolveColor(props.color) : base.fg,
+    bg: props.backgroundColor !== undefined ? resolveColor(props.backgroundColor) : base.bg,
+    bold: props.bold !== undefined ? props.bold : base.bold,
+    italic: props.italic !== undefined ? props.italic : base.italic,
+    underline: props.underline !== undefined ? props.underline : base.underline,
+    strikethrough: props.strikethrough !== undefined ? props.strikethrough : base.strikethrough,
+    dim: props.dimColor !== undefined ? props.dimColor : base.dim,
+    inverse: props.inverse !== undefined ? props.inverse : base.inverse,
+  };
+};
+
+const collectTextRuns = (
+  element: Element,
+  registry: WeakMap<Element, InkElementRecord>,
+  inherited: TerminalCellStyle,
+): StyledRun[] => {
+  const record = registry.get(element);
+
+  const style = record?.kind === 'text' ? mergeTextStyle(inherited, record.props) : inherited;
+
+  const runs: StyledRun[] = [];
+
+  for (const child of Array.from(element.childNodes)) {
+    if (child.nodeType === 3) {
+      const text = child.nodeValue ?? '';
+
+      if (text.length > 0) {
+        runs.push({ text, style });
+      }
+
+      continue;
+    }
+
+    if (child.nodeType === 1) {
+      runs.push(...collectTextRuns(child as Element, registry, style));
+    }
+  }
+
+  return runs;
+};
+
+const collectBoxChildren = (
+  container: Element,
+  registry: WeakMap<Element, InkElementRecord>,
+): InkNode[] => {
+  const nodes: InkNode[] = [];
+
+  for (const child of Array.from(container.childNodes)) {
+    if (child.nodeType === 3) {
+      const text = child.nodeValue ?? '';
+
+      if (text.length > 0) {
+        nodes.push({ kind: 'text', runs: [{ text, style: {} }], wrap: 'wrap' });
+      }
+
+      continue;
+    }
+
+    if (child.nodeType !== 1) {
+      continue;
+    }
+
+    const element = child as Element;
+
+    const record = registry.get(element);
+
+    if (!record) {
+      nodes.push(...collectBoxChildren(element, registry));
+
+      continue;
+    }
+
+    if (record.kind === 'spacer') {
+      nodes.push({ kind: 'spacer' });
+
+      continue;
+    }
+
+    if (record.kind === 'text') {
+      nodes.push({
+        kind: 'text',
+        runs: collectTextRuns(element, registry, {}),
+        wrap: record.props.wrap ?? 'wrap',
+      });
+
+      continue;
+    }
+
+    nodes.push({
+      kind: 'box',
+      props: record.props,
+      children: collectBoxChildren(element, registry),
+    });
+  }
+
+  return nodes;
+};
+
+const buildRootInkNode = (
+  container: Element,
+  registry: WeakMap<Element, InkElementRecord>,
+): InkNode => {
+  const children = collectBoxChildren(container, registry);
+
+  if (children.length === 1 && children[0].kind === 'box') {
+    return children[0];
+  }
+
+  return {
+    kind: 'box',
+    props: { flexDirection: 'column' },
+    children,
+  };
+};
+
+const getSpanClassName = (span: TerminalSpan): string | undefined => {
+  const classes: string[] = [];
+
+  if (span.cellWidth === 1) {
+    classes.push(styles.cell1);
+  } else if (span.cellWidth === 2) {
+    classes.push(styles.cell2);
+  }
+
+  if (span.style.bold) {
+    classes.push(styles.bold);
+  }
+
+  if (span.style.italic) {
+    classes.push(styles.italic);
+  }
+
+  if (span.style.underline) {
+    classes.push(styles.underline);
+  }
+
+  if (span.style.strikethrough) {
+    classes.push(styles.strikethrough);
+  }
+
+  if (span.style.dim) {
+    classes.push(styles.dim);
+  }
+
+  return classes.length > 0 ? classes.join(' ') : undefined;
+};
+
+const getSpanStyle = (span: TerminalSpan): CSSProperties | undefined => {
+  const { bg, fg, inverse } = span.style;
+
+  if (!fg && !bg && !inverse) {
     return undefined;
   }
 
-  return Object.hasOwn(ANSI_COLORS, value) ? ANSI_COLORS[value] : value;
-};
-
-const toCols = (value: number | string | undefined): string | undefined => {
-  if (value === undefined) {
-    return undefined;
+  if (inverse) {
+    return {
+      color: bg ?? 'var(--ink-bg)',
+      backgroundColor: fg ?? 'var(--ink-fg)',
+    };
   }
 
-  return typeof value === 'number' ? `${value}ch` : value;
-};
-
-const toRows = (value: number | string | undefined): string | undefined => {
-  if (value === undefined) {
-    return undefined;
-  }
-
-  return typeof value === 'number' ? `${value * ROW_HEIGHT}em` : value;
-};
-
-const getBorderCss = (style: BoxProps['borderStyle'], color: string | undefined): string => {
-  const resolvedColor = color ?? 'currentColor';
-
-  if (style === 'double') {
-    return `3px double ${resolvedColor}`;
-  }
-
-  if (style === 'bold') {
-    return `2px solid ${resolvedColor}`;
-  }
-
-  if (style === 'classic') {
-    return `1px dashed ${resolvedColor}`;
-  }
-
-  return `1px solid ${resolvedColor}`;
+  return {
+    color: fg,
+    backgroundColor: bg,
+  };
 };
 
 type InkWebBoxProps = BoxProps & {
   children?: ReactNode;
 };
 
-export const Box = /*#__PURE__*/ forwardRef<HTMLDivElement, InkWebBoxProps>(function Box(
-  {
-    children,
-    position,
-    top,
-    right,
-    bottom,
-    left,
-    columnGap,
-    rowGap,
-    gap,
-    margin,
-    marginX,
-    marginY,
-    marginTop,
-    marginBottom,
-    marginLeft,
-    marginRight,
-    padding,
-    paddingX,
-    paddingY,
-    paddingTop,
-    paddingBottom,
-    paddingLeft,
-    paddingRight,
-    flexGrow,
-    flexShrink,
-    flexDirection = 'row',
-    flexBasis,
-    flexWrap,
-    alignItems,
-    alignSelf,
-    alignContent,
-    justifyContent,
-    width,
-    height,
-    minWidth,
-    minHeight,
-    maxWidth,
-    maxHeight,
-    display = 'flex',
-    borderStyle,
-    borderTop = true,
-    borderBottom = true,
-    borderLeft = true,
-    borderRight = true,
-    borderColor,
-    borderTopColor,
-    borderBottomColor,
-    borderLeftColor,
-    borderRightColor,
-    overflow,
-    overflowX,
-    overflowY,
-    backgroundColor,
-    'aria-label': ariaLabel,
-    'aria-hidden': ariaHidden,
+export const Box = /*#__PURE__*/ forwardRef<HTMLSpanElement, InkWebBoxProps>(
+  function Box(props, forwardedRef) {
+    const host = useContext(InkHostContext);
+
+    const elementRef = useRef<HTMLSpanElement | null>(null);
+
+    const { children, ...boxProps } = props;
+
+    useIsomorphicLayoutEffect(() => {
+      const element = elementRef.current;
+
+      if (!host || !element) {
+        return;
+      }
+
+      host.setRecord(element, { kind: 'box', props: boxProps });
+
+      host.scheduleRender();
+    });
+
+    useIsomorphicLayoutEffect(() => {
+      const element = elementRef.current;
+
+      if (!host || !element) {
+        return;
+      }
+
+      return () => {
+        host.deleteRecord(element);
+
+        host.scheduleRender();
+      };
+    }, [host]);
+
+    return (
+      <span
+        data-ink="box"
+        ref={(node) => {
+          elementRef.current = node;
+
+          assignRef(forwardedRef, node);
+        }}
+      >
+        {children}
+      </span>
+    );
   },
-  ref,
-) {
-  const resolvedBorderColor = toColor(borderColor);
+);
 
-  const hasBorder = borderStyle !== undefined;
+export const Text = (props: TextProps) => {
+  const host = useContext(InkHostContext);
 
-  const isLeftAccentBar = hasBorder && borderLeft && !borderTop && !borderRight && !borderBottom;
+  const elementRef = useRef<HTMLSpanElement | null>(null);
 
-  const borderForSide = (sideColor: string | undefined) => {
-    const color = toColor(sideColor) ?? resolvedBorderColor;
+  const { children, ...textProps } = props;
 
-    if (isLeftAccentBar) {
-      return `2px solid ${color ?? 'currentColor'}`;
+  useIsomorphicLayoutEffect(() => {
+    const element = elementRef.current;
+
+    if (!host || !element) {
+      return;
     }
 
-    return getBorderCss(borderStyle, color);
-  };
+    host.setRecord(element, { kind: 'text', props: textProps });
 
-  const mt = marginTop ?? marginY ?? margin;
+    host.scheduleRender();
+  });
 
-  const mb = marginBottom ?? marginY ?? margin;
+  useIsomorphicLayoutEffect(() => {
+    const element = elementRef.current;
 
-  const ml = marginLeft ?? marginX ?? margin;
+    if (!host || !element) {
+      return;
+    }
 
-  const mr = marginRight ?? marginX ?? margin;
+    return () => {
+      host.deleteRecord(element);
 
-  const pt = paddingTop ?? paddingY ?? padding;
+      host.scheduleRender();
+    };
+  }, [host]);
 
-  const pb = paddingBottom ?? paddingY ?? padding;
-
-  const pl = paddingLeft ?? paddingX ?? padding;
-
-  const pr = paddingRight ?? paddingX ?? padding;
-
-  const isBottomDivider = hasBorder && borderBottom && !borderTop && !borderLeft && !borderRight;
-
-  const isFullRoundBorder =
-    borderStyle === 'round' && borderTop && borderBottom && borderLeft && borderRight;
-
-  const hasContent = children !== undefined && children !== null && children !== false;
-
-  const style: CSSProperties = {
-    display,
-    flexDirection,
-    boxSizing: 'border-box',
-    minWidth: toCols(minWidth) ?? 0,
-    maxWidth: toCols(maxWidth),
-    width: toCols(width),
-    height: toRows(height),
-    minHeight: toRows(minHeight),
-    maxHeight: toRows(maxHeight),
-    position,
-    top: toRows(top),
-    bottom: toRows(bottom),
-    left: toCols(left),
-    right: toCols(right),
-    marginTop: toRows(mt),
-    marginBottom: toRows(mb),
-    marginLeft: toCols(ml),
-    marginRight: toCols(mr),
-    paddingTop: toRows(pt) ?? (isBottomDivider && hasContent ? '0.3em' : undefined),
-    paddingBottom: toRows(pb) ?? (isBottomDivider && hasContent ? '0.3em' : undefined),
-    paddingLeft: toCols(pl),
-    paddingRight: toCols(pr),
-    columnGap: toCols(columnGap ?? gap),
-    rowGap: toRows(rowGap ?? gap),
-    flexGrow,
-    flexShrink,
-    flexBasis: typeof flexBasis === 'number' ? (flexBasis === 0 ? 0 : `${flexBasis}ch`) : flexBasis,
-    flexWrap,
-    alignItems,
-    alignSelf,
-    alignContent,
-    justifyContent,
-    overflow: overflow ?? (isFullRoundBorder ? 'hidden' : undefined),
-    overflowX,
-    overflowY,
-    backgroundColor: toColor(backgroundColor),
-    borderTop: hasBorder && borderTop ? borderForSide(borderTopColor) : undefined,
-    borderBottom: hasBorder && borderBottom ? borderForSide(borderBottomColor) : undefined,
-    borderLeft: hasBorder && borderLeft ? borderForSide(borderLeftColor) : undefined,
-    borderRight: hasBorder && borderRight ? borderForSide(borderRightColor) : undefined,
-    borderRadius: isFullRoundBorder ? 6 : undefined,
-  };
-
-  return (
-    <div aria-hidden={ariaHidden} aria-label={ariaLabel} ref={ref} style={style}>
-      {children}
-    </div>
-  );
-});
-
-export const Text = ({
-  color,
-  backgroundColor,
-  dimColor = false,
-  bold = false,
-  italic = false,
-  underline = false,
-  strikethrough = false,
-  inverse = false,
-  wrap = 'wrap',
-  children,
-  'aria-label': ariaLabel,
-  'aria-hidden': ariaHidden,
-}: TextProps) => {
   if (children === undefined || children === null) {
     return null;
   }
 
-  const decorations: string[] = [];
-
-  if (underline) {
-    decorations.push('underline');
-  }
-
-  if (strikethrough) {
-    decorations.push('line-through');
-  }
-
-  const resolvedBg = toColor(backgroundColor);
-
-  const isTruncate = typeof wrap === 'string' && wrap.startsWith('truncate');
-
-  const style: CSSProperties = {
-    color: toColor(color),
-    backgroundColor: resolvedBg,
-    borderRadius: resolvedBg ? 3 : undefined,
-    padding: resolvedBg ? '0 0.35ch' : undefined,
-    fontWeight: bold ? 700 : undefined,
-    fontStyle: italic ? 'italic' : undefined,
-    textDecorationLine: decorations.length > 0 ? decorations.join(' ') : undefined,
-    textUnderlineOffset: underline ? '2px' : undefined,
-    opacity: dimColor ? 0.58 : undefined,
-    filter: inverse ? 'invert(1)' : undefined,
-    whiteSpace: isTruncate ? 'nowrap' : 'pre-wrap',
-    wordBreak: isTruncate ? undefined : 'break-word',
-    overflow: isTruncate ? 'hidden' : undefined,
-    textOverflow: isTruncate ? 'ellipsis' : undefined,
-  };
-
   return (
-    <span aria-hidden={ariaHidden} aria-label={ariaLabel} style={style}>
+    <span data-ink="text" ref={elementRef}>
       {children}
     </span>
   );
@@ -283,5 +396,212 @@ export const Newline = ({ count = 1 }: NewlineProps) => {
 };
 
 export const Spacer = () => {
-  return <div style={{ flexGrow: 1 }} />;
+  const host = useContext(InkHostContext);
+
+  const elementRef = useRef<HTMLSpanElement | null>(null);
+
+  useIsomorphicLayoutEffect(() => {
+    const element = elementRef.current;
+
+    if (!host || !element) {
+      return;
+    }
+
+    host.setRecord(element, { kind: 'spacer' });
+
+    host.scheduleRender();
+
+    return () => {
+      host.deleteRecord(element);
+
+      host.scheduleRender();
+    };
+  }, [host]);
+
+  return <span data-ink="spacer" ref={elementRef} />;
+};
+
+export const InkTerminalScreen = ({ children, columns, onResize }: InkTerminalScreenProps) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const sourceRef = useRef<HTMLDivElement | null>(null);
+
+  const rulerRef = useRef<HTMLSpanElement | null>(null);
+
+  const [controller] = useState(createInkController);
+
+  const colsRef = useRef<number>(columns ?? DEFAULT_TERMINAL_COLS);
+
+  const onResizeRef = useRef(onResize);
+
+  const lastSizeRef = useRef<TerminalSize>({ cols: 0, rows: 0 });
+
+  const mountedRef = useRef(true);
+
+  const [rows, setRows] = useState<TerminalRow[]>([]);
+
+  useIsomorphicLayoutEffect(() => {
+    onResizeRef.current = onResize;
+  }, [onResize]);
+
+  useIsomorphicLayoutEffect(() => {
+    mountedRef.current = true;
+
+    controller.flush = () => {
+      controller.scheduled = false;
+
+      const source = sourceRef.current;
+
+      if (!mountedRef.current || !source) {
+        return;
+      }
+
+      const activeCols = colsRef.current;
+
+      const root = buildRootInkNode(source, controller.registry);
+
+      const grid = renderInkTreeToGrid(root, activeCols);
+
+      const nextRows = grid.toRows();
+
+      setRows((previous) => (areRowsEqual(previous, nextRows) ? previous : nextRows));
+
+      const rowCount = nextRows.length;
+
+      if (lastSizeRef.current.cols !== activeCols || lastSizeRef.current.rows !== rowCount) {
+        lastSizeRef.current = { cols: activeCols, rows: rowCount };
+
+        onResizeRef.current?.({ cols: activeCols, rows: rowCount });
+      }
+    };
+
+    return () => {
+      mountedRef.current = false;
+    };
+  }, [controller]);
+
+  useIsomorphicLayoutEffect(() => {
+    const container = containerRef.current;
+
+    const ruler = rulerRef.current;
+
+    if (columns !== undefined) {
+      colsRef.current = clamp(Math.floor(columns), MIN_TERMINAL_COLS, MAX_TERMINAL_COLS);
+
+      controller.flush();
+
+      return;
+    }
+
+    if (!container || !ruler) {
+      return;
+    }
+
+    const measure = () => {
+      const rulerWidth = ruler.getBoundingClientRect().width;
+
+      const availableWidth = container.clientWidth;
+
+      if (rulerWidth <= 0 || availableWidth <= 0) {
+        return;
+      }
+
+      const charWidth = rulerWidth / 10;
+
+      const nextCols = clamp(
+        Math.floor(availableWidth / charWidth),
+        MIN_TERMINAL_COLS,
+        MAX_TERMINAL_COLS,
+      );
+
+      if (nextCols !== colsRef.current) {
+        colsRef.current = nextCols;
+
+        controller.flush();
+      }
+    };
+
+    measure();
+
+    controller.flush();
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+
+    resizeObserver?.observe(container);
+
+    let cancelled = false;
+
+    if (typeof document !== 'undefined' && document.fonts) {
+      void document.fonts.ready.then(() => {
+        if (!cancelled) {
+          measure();
+        }
+      });
+    }
+
+    return () => {
+      cancelled = true;
+
+      resizeObserver?.disconnect();
+    };
+  }, [columns, controller]);
+
+  useIsomorphicLayoutEffect(() => {
+    const source = sourceRef.current;
+
+    if (!source || typeof MutationObserver === 'undefined') {
+      return;
+    }
+
+    const observer = new MutationObserver(() => {
+      controller.host.scheduleRender();
+    });
+
+    observer.observe(source, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [controller]);
+
+  return (
+    <div className={styles.root} ref={containerRef}>
+      <span aria-hidden="true" className={styles.ruler} ref={rulerRef}>
+        0000000000
+      </span>
+      <InkHostContext.Provider value={controller.host}>
+        <div aria-hidden="true" className={styles.source} hidden ref={sourceRef}>
+          {children}
+        </div>
+      </InkHostContext.Provider>
+      <div className={styles.canvas}>
+        {rows.map((row) => (
+          <div className={styles.row} key={row.y}>
+            {row.spans.length === 0
+              ? ' '
+              : row.spans.map((span) => {
+                  const className = getSpanClassName(span);
+
+                  const style = getSpanStyle(span);
+
+                  if (!className && !style) {
+                    return <span key={span.col}>{span.text}</span>;
+                  }
+
+                  return (
+                    <span className={className} key={span.col} style={style}>
+                      {span.text}
+                    </span>
+                  );
+                })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 };
