@@ -339,7 +339,7 @@ describe('exact text provenance slicing', () => {
     expect(sliceRepairText({ type: 'text', value: 'unknown' }, 0)).toBeUndefined();
   });
 
-  test('retains a reliable quoted suffix while dropping provenance for normalized container prefixes', () => {
+  test('retains container-prefixed provenance only where CommonMark line normalization verifies it', () => {
     const node: Text = {
       type: 'text',
       value: 'first\n**bold',
@@ -352,6 +352,27 @@ describe('exact text provenance slicing', () => {
       data: { source: 'bold' },
     });
 
-    expect(sliceRepairText(node, 0, 8)).toEqual({ type: 'text', value: 'first\n**' });
+    expect(sliceRepairText(node, 0, 8)).toEqual({
+      type: 'text',
+      value: 'first\n**',
+      data: { source: 'first\n> **' },
+    });
+
+    // Reject arbitrary text or invalid >4-column quote prefixes.
+    expect(
+      sliceRepairText(
+        { type: 'text', value: 'first\n**bold', data: { source: 'first\n> x **bold' } },
+        0,
+        8,
+      ),
+    ).toEqual({ type: 'text', value: 'first\n**' });
+
+    expect(
+      sliceRepairText(
+        { type: 'text', value: 'first\n**bold', data: { source: 'first\n    > **bold' } },
+        0,
+        8,
+      ),
+    ).toEqual({ type: 'text', value: 'first\n**' });
   });
 });

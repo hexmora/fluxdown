@@ -3,8 +3,8 @@ import type { Parent, RootContent } from 'mdast';
 
 import { has, isArray, isEmpty, isString, isUndefined } from '@fluxdown/utils';
 
-import { decodeMarkdownString } from '../markdown-decode';
 import { isRepairNodeType } from './node';
+import { isRepairTextSource } from './syntax';
 
 interface RepairNodeSnapshot {
   node: Parent | RootContent;
@@ -33,13 +33,14 @@ const isArrayShallowEqual = (left: readonly unknown[], right: readonly unknown[]
 };
 
 /**
- * Fresh text fragments may retain verified, exactly corresponding raw source.
+ * Fresh text fragments may retain verified raw source that corresponds to their value exactly
+ * or, like parsed multiline text in a container, apart from verified container prefixes.
  */
 const hasRepairTextSource = (node: Parent | RootContent): boolean => {
   return (
     isRepairNodeType(node, 'text') &&
     isString(node.data?.source) &&
-    decodeMarkdownString(node.data.source) === node.value
+    isRepairTextSource(node.data.source, node.value)
   );
 };
 

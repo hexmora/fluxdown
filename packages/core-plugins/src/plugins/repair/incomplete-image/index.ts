@@ -10,6 +10,7 @@ import {
   isRepairNodeType,
   isRepairPhrasingParent,
   isRepairTreeTail,
+  sliceRepairText,
 } from '../../../utils';
 import { BaseRepairPlugin } from '../base';
 import { RepairPluginKeys } from '../keys';
@@ -72,13 +73,10 @@ export class IncompleteImageRepairPlugin extends BaseRepairPlugin {
       /(?:^|[\r\n])[ \t]*!$/.test(tail.value) &&
       isRepairMarker(tail, tail.value.length - 1)
     ) {
-      const value = tail.value.slice(0, -1);
+      // Keep verified provenance so earlier markers before the trailing `!` stay repairable.
+      const prefix = sliceRepairText(tail, 0, tail.value.length - 1);
 
-      node.children.splice(
-        node.children.length - 1,
-        1,
-        ...(value ? [{ type: 'text' as const, value }] : []),
-      );
+      node.children.splice(node.children.length - 1, 1, ...(prefix?.value ? [prefix] : []));
 
       return;
     }

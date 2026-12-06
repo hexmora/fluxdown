@@ -1,6 +1,12 @@
 import type { PhrasingContent, Text } from 'mdast';
 
-import { isRepairMarker, sliceRepairText } from '../../../utils';
+import {
+  isOpenRepairPhrasing,
+  isRepairMarker,
+  isRepairPhrasingParent,
+  markOpenRepairPhrasing,
+  sliceRepairText,
+} from '../../../utils';
 
 /**
  * CommonMark left-flanking rules, including the stricter intraword underscore rule.
@@ -33,6 +39,7 @@ type DelimiterType = 'emphasis' | 'strong' | 'delete';
 const getPartialDelimiterChildren = (
   children: PhrasingContent[],
   type: DelimiterType,
+  minimumLength: number,
 ): PhrasingContent[] | undefined => {
   if (type === 'emphasis') {
     return undefined;
@@ -68,10 +75,15 @@ const getPartialDelimiterChildren = (
     return undefined;
   }
 
+  /*
+   * The upgraded node still ends the stream, so its content may open further delimiters.
+   */
+  const content = getWrappedDelimiterChildren(tail.children, type, minimumLength);
+
   return [
     ...children.slice(0, -2),
     ...(prefix.value ? [prefix] : []),
-    { type, children: tail.children },
+    markOpenRepairPhrasing({ type, children: content }),
   ];
 };
 
@@ -105,7 +117,7 @@ export const getIncompleteDelimiterChildren = (
 ): PhrasingContent[] | undefined => {
   const partial =
     type !== 'delete' || minimumLength === 1
-      ? getPartialDelimiterChildren(children, type)
+      ? getPartialDelimiterChildren(children, type, minimumLength)
       : undefined;
 
   if (partial) {
@@ -178,7 +190,7 @@ export const getIncompleteDelimiterChildren = (
         }
       }
 
-      const content = getIncompleteDelimiterChildren(following, type, minimumLength) ?? following;
+      const content = getWrappedDelimiterChildren(following, type, minimumLength);
 
       const replacement: PhrasingContent[] = children.slice(0, index);
 
@@ -187,7 +199,7 @@ export const getIncompleteDelimiterChildren = (
       }
 
       if (content.length > 0) {
-        replacement.push({ type, children: content });
+        replacement.push(markOpenRepairPhrasing({ type, children: content }));
       }
 
       return replacement;
@@ -195,4 +207,40 @@ export const getIncompleteDelimiterChildren = (
   }
 
   return undefined;
+};
+
+/**
+ * Content moved into a new delimiter node leaves the traversal's child snapshot, so its open tail
+ * — including phrasing wrappers explicitly created earlier in the current repair pass — is
+ * completed here. Legitimate source-less nodes from outside this pass are never re-entered.
+ */
+const getWrappedDelimiterChildren = (
+  children: PhrasingContent[],
+  type: DelimiterType,
+  minimumLength: number,
+): PhrasingContent[] => {
+  const repaired = getIncompleteDelimiterChildren(children, type, minimumLength);
+
+  if (repaired) {
+    return repaired;
+  }
+
+  const tail = children.at(-1);
+
+  if (!tail || !isRepairPhrasingParent(tail) || !isOpenRepairPhrasing(tail)) {
+    return children;
+  }
+
+  const content = getWrappedDelimiterChildren(
+    tail.children as PhrasingContent[],
+    type,
+    minimumLength,
+  );
+
+  return content === tail.children
+    ? children
+    : [
+        ...children.slice(0, -1),
+        markOpenRepairPhrasing({ ...tail, children: content } as PhrasingContent),
+      ];
 };

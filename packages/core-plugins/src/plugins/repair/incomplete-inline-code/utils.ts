@@ -9,6 +9,7 @@ export const getInlineCodeValue = (
   index: number,
   offset: number,
   length: number,
+  openTableCell = node.type === 'tableCell',
 ): string | undefined => {
   const child = node.children[index];
 
@@ -58,6 +59,19 @@ export const getInlineCodeValue = (
     value += padding;
   }
 
+  /*
+   * In a verified open table cell at physical EOF (no trailing whitespace or closer),
+   * an unpaired trailing backslash may still escape an incoming pipe delimiter.
+   */
+  if (
+    openTableCell &&
+    source !== undefined &&
+    source.endsWith('\\') &&
+    /(?:^|[^\\])(?:\\\\)*\\$/.test(value)
+  ) {
+    value = value.slice(0, -1);
+  }
+
   const closing = value.match(/`+$/)?.[0];
 
   if (closing && closing.length < length) {
@@ -80,7 +94,10 @@ export const getInlineCodeValue = (
     : value;
 };
 
-export const getIncompleteInlineCodeChildren = (node: Parent): PhrasingContent[] | undefined => {
+export const getIncompleteInlineCodeChildren = (
+  node: Parent,
+  openTableCell = node.type === 'tableCell',
+): PhrasingContent[] | undefined => {
   const { children } = node;
 
   for (let childIndex = 0; childIndex < children.length; childIndex += 1) {
@@ -109,7 +126,7 @@ export const getIncompleteInlineCodeChildren = (node: Parent): PhrasingContent[]
 
       const prefix = sliceRepairText(child, 0, offset);
 
-      const value = getInlineCodeValue(node, childIndex, offset, length);
+      const value = getInlineCodeValue(node, childIndex, offset, length, openTableCell);
 
       if (!prefix || value === undefined) {
         return;

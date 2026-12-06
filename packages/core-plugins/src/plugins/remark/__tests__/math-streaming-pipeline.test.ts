@@ -47,6 +47,49 @@ const mathNodes = (tree: Root) => {
 };
 
 describe('math in the streaming remark pipeline', () => {
+  test.each(['', '> ', '> > ', '- item\n\n  '])(
+    'repairs a formula only inside the open cell of the final table row (%j)',
+    (container) => {
+      const prefix = container.includes('\n')
+        ? container.slice(0, container.lastIndexOf('\n') + 1)
+        : '';
+      const indent = container.includes('\n')
+        ? container.slice(container.lastIndexOf('\n') + 1)
+        : container;
+      const table =
+        prefix +
+        ['| 标签 | 公式 |', '| --- | --- |', '| `a\\|b` | $x+1']
+          .map((line) => indent + line)
+          .join('\n');
+
+      for (const plugins of [
+        createPlugins(),
+        [new SyntaxTableRemarkPlugin(), new SyntaxMathRemarkPlugin({ repairEnding: true })],
+      ]) {
+        expect(mathNodes(parseMarkdown(table, plugins))).toMatchObject([
+          { type: 'inlineMath', value: 'x+1', data: { repairEnding: true } },
+        ]);
+
+        for (const suffix of ['|', ' | ', '\n', '\r', '\r\n']) {
+          const tree = parseMarkdown(table + suffix, plugins);
+
+          expect(mathNodes(tree)).toEqual([]);
+          expect(collectTextValues(tree)).toContain('$x+1');
+        }
+
+        expect(mathNodes(parseMarkdown(table + '$ |', plugins))).toMatchObject([
+          { type: 'inlineMath', value: 'x+1' },
+        ]);
+      }
+    },
+  );
+
+  test('does not repair a formula in an excess table column', () => {
+    const source = '| A | B |\n| - | - |\n| 一 | 二 | $x+1';
+
+    expect(mathNodes(parseMarkdown(source, createPlugins()))).toEqual([]);
+  });
+
   test.each([String.raw`$x\notin A$`, String.raw`$x\in A$`, String.raw`$x\subseteq A$`])(
     'holds an embedded control word until its spaced operand arrives: %s',
     (source) => {

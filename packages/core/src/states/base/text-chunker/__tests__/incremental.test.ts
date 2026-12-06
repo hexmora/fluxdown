@@ -29,6 +29,8 @@ const DOCUMENTS = [
   'Paragraph [x](https://example.test\n"title\n\npart")\n\nnext\n',
   '| a | b |\n| - | - |\n| 1 | 2 |\n$$\n[ref]: hidden\n$$\n2. item\n\nafter\n',
   '# 标题\r\n\r\n🙂👩‍💻\r\n\r\n| a | b |\r\n| - | - |\r\n| 1 | 2 |\r\n\r\nend\r',
+  'Run:\n\n    ```bash\n    npm i\n\n    npm test\n    ```\n\n    - item\n\n      more\n\n      more2\n\n- next\n\nend\n',
+  '甲 | 乙\n- | -\n一 | 二\n- 下一项\n',
 ];
 
 describe('incremental Markdown chunking', () => {

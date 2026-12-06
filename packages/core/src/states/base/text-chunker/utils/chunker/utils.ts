@@ -83,6 +83,8 @@ export const createMarkdownLexer = ({
     tokenizer: {
       code: () => (indentedCode ? false : undefined),
       lheading: () => (setextHeading ? false : undefined),
+      // A leading dash followed by horizontal whitespace starts a list in micromark.
+      table: (source) => (/^[^\n]*\n {0,3}-[ \t]/.test(source) ? undefined : false),
     },
     gfm: true,
     extensions: tex
@@ -133,6 +135,78 @@ export const getTokenBoundary = (token: Token): TokenBoundary | undefined => {
   }
 
   return undefined;
+};
+
+// A line indented by at least four columns, where marked no longer starts blocks.
+const DEEP_LINE_START_PATTERN = /(?:^|\n)(?: {4}| {0,3}\t)/;
+
+const DEEP_LINE_PATTERN = /^(?: {4,}| {0,3}\t)[\t ]*(.*)$/;
+
+const getFenceEnd = (markdown: string, from: number, marker: string): number => {
+  let lineStart = from;
+
+  while (lineStart < markdown.length) {
+    const newline = markdown.indexOf('\n', lineStart);
+    const lineEnd = newline < 0 ? markdown.length : newline;
+    const closing = /^[\t ]*(`{3,}|~{3,})[\t ]*$/.exec(markdown.slice(lineStart, lineEnd))?.[1];
+
+    if (closing && closing[0] === marker[0] && closing.length >= marker.length) {
+      return newline < 0 ? markdown.length : newline + 1;
+    }
+
+    lineStart = lineEnd + 1;
+  }
+
+  return markdown.length;
+};
+
+export type DeepFlow = {
+  /**
+   * End offset of a deeply indented fence, through its closer or EOF.
+   */
+  fenceEnd?: number;
+
+  /**
+   * A deeply indented list item may continue across later indented blocks.
+   */
+  list: boolean;
+};
+
+/**
+ * Without indented code, micromark opens fences and list items at any indentation,
+ * while marked reads those lines as paragraph text and splits them at blank lines.
+ */
+export const readDeepFlow = (
+  markdown: string,
+  start: number,
+  end: number,
+): DeepFlow | undefined => {
+  // Fast path: ordinary paragraphs contain no line indented by four columns.
+  if (start >= end || !DEEP_LINE_START_PATTERN.test(markdown.slice(start, end))) {
+    return undefined;
+  }
+
+  let list = false;
+
+  for (let lineStart = start; lineStart < end; ) {
+    const newline = markdown.indexOf('\n', lineStart);
+    const lineEnd = newline < 0 || newline > end ? end : newline;
+    const content = DEEP_LINE_PATTERN.exec(markdown.slice(lineStart, lineEnd))?.[1];
+
+    if (content !== undefined) {
+      const fence = /^(`{3,}|~{3,})(.*)$/.exec(content);
+
+      if (fence?.[1] && !(fence[1][0] === '`' && fence[2]?.includes('`'))) {
+        return { list, fenceEnd: getFenceEnd(markdown, lineEnd + 1, fence[1]) };
+      }
+
+      list ||= /^(?:[-+*]|\d{1,9}[.)])(?:[\t ]|$)/.test(content);
+    }
+
+    lineStart = lineEnd + 1;
+  }
+
+  return list ? { list } : undefined;
 };
 
 export const hasUnclosedDefinition = (token: Token): boolean => {

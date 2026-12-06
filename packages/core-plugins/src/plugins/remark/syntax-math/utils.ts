@@ -1,9 +1,8 @@
 import type { Break, Data, Delete, Emphasis, Parent, Root, RootContent, Strong, Text } from 'mdast';
 import type { InlineMath } from 'mdast-util-math';
 
-import { findLast } from '@fluxdown/utils';
-
 import { decodeMarkdownText } from '../../../utils';
+import { isOpenRepairTableCell } from '../../repair/utils/table-boundary';
 import {
   BLOCK_MATH_PLACEHOLDER,
   INLINE_MATH_PLACEHOLDER,
@@ -648,7 +647,10 @@ const parseLiteral = (
   return { content, preserveFallback: false };
 };
 
-const findFinalRepairLeaf = (node: Parent | RootContent): RootContent | undefined => {
+const findFinalRepairLeaf = (
+  node: Parent | RootContent,
+  parents?: Parent[],
+): RootContent | undefined => {
   if ('children' in node) {
     let index = node.children.length - 1;
 
@@ -658,7 +660,13 @@ const findFinalRepairLeaf = (node: Parent | RootContent): RootContent | undefine
 
     const child = node.children[index];
 
-    return child ? findFinalRepairLeaf(child) : undefined;
+    const leaf = child ? findFinalRepairLeaf(child, parents) : undefined;
+
+    if (leaf) {
+      parents?.push(node);
+    }
+
+    return leaf;
   }
 
   return node;
@@ -667,31 +675,13 @@ const findFinalRepairLeaf = (node: Parent | RootContent): RootContent | undefine
 /**
  * Markdown excludes final whitespace from text spans; recover only verified ancestor suffixes.
  */
-const getRepairTrailingWhitespace = (root: Parent): string => {
-  const parents: Parent[] = [];
-
-  let node: Parent | RootContent = root;
-
-  while ('children' in node) {
-    const child: RootContent | undefined = findLast(node.children, (item) => {
-      return item.type !== 'parserPatch';
-    });
-
-    if (!child) {
-      return '';
-    }
-
-    parents.push(node);
-
-    node = child;
-  }
-
-  let source = node.data?.source;
+const getRepairTrailingWhitespace = (leaf: RootContent, parents: Parent[]): string => {
+  let source = leaf.data?.source;
 
   let whitespace = '';
 
-  for (let index = parents.length - 1; index >= 0; index -= 1) {
-    const raw = parents[index]?.data?.source;
+  for (const parent of parents) {
+    const raw = parent.data?.source;
 
     if (source === undefined || raw === undefined) {
       return '';
@@ -711,6 +701,26 @@ const getRepairTrailingWhitespace = (root: Parent): string => {
   }
 
   return whitespace;
+};
+
+const getMathRepairBoundary = (tree: Parent) => {
+  const parents: Parent[] = [];
+  const leaf = findFinalRepairLeaf(tree, parents);
+
+  if (!leaf) {
+    return {};
+  }
+
+  const cellIndex = parents.findIndex((parent) => parent.type === 'tableCell');
+
+  if (
+    cellIndex !== -1 &&
+    !isOpenRepairTableCell(parents[cellIndex]!, parents.slice(cellIndex + 1))
+  ) {
+    return {};
+  }
+
+  return { leaf, whitespace: getRepairTrailingWhitespace(leaf, parents) };
 };
 
 const isUnclosedBlockMath = (source: string | undefined): boolean => {
@@ -903,15 +913,15 @@ const processParent = (
 };
 
 export const transformMath = (tree: Root, repairEnding: boolean): void => {
-  processParent(
-    tree,
-    repairEnding ? findFinalRepairLeaf(tree) : undefined,
-    0,
-    false,
-    repairEnding ? getRepairTrailingWhitespace(tree) : '',
-  );
+  const { leaf, whitespace } = repairEnding ? getMathRepairBoundary(tree) : {};
+
+  processParent(tree, leaf, 0, false, whitespace);
 };
 
 export const repairMath = (tree: Parent): void => {
-  processParent(tree, findFinalRepairLeaf(tree), 0, true, getRepairTrailingWhitespace(tree));
+  const { leaf, whitespace } = getMathRepairBoundary(tree);
+
+  if (leaf) {
+    processParent(tree, leaf, 0, true, whitespace);
+  }
 };

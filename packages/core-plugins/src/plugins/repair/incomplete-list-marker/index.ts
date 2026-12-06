@@ -1,4 +1,5 @@
 import type { RepairPluginRunner, RepairPluginSystemConfig } from '@fluxdown/types';
+import type { List, Paragraph, Parent, RootContent } from 'mdast';
 
 import { type IPluggableConfig, PluginPriority } from '@fluxdown/types';
 import { isBoolean, last } from '@fluxdown/utils';
@@ -15,6 +16,11 @@ declare global {
   }
 }
 
+interface PendingEmptyRemoval {
+  parent: Parent;
+  node: Paragraph | List;
+}
+
 export class IncompleteListMarkerRepairPlugin extends BaseRepairPlugin {
   static readonly key = RepairPluginKeys.IncompleteListMarker;
 
@@ -27,7 +33,59 @@ export class IncompleteListMarkerRepairPlugin extends BaseRepairPlugin {
     priority: (PluginPriority.Highest + PluginPriority.High) / 2,
   };
 
-  override runner: RepairPluginRunner = ({ node, parents, insertNext }) => {
+  private pendingStack: PendingEmptyRemoval[][] = [];
+
+  override prepare(_node: Parent | RootContent) {
+    const pending: PendingEmptyRemoval[] = [];
+
+    this.pendingStack.push(pending);
+
+    /*
+     * Defer removing emptied tail nodes until after all tail repairs finish so the
+     * preceding block is never re-exposed as the stream tail during the same pass.
+     */
+    return () => {
+      const stackIndex = this.pendingStack.lastIndexOf(pending);
+
+      if (stackIndex !== -1) {
+        this.pendingStack.splice(stackIndex, 1);
+      }
+
+      for (let index = pending.length - 1; index >= 0; index -= 1) {
+        const { parent, node } = pending[index]!;
+
+        if (node.children.length !== 0) {
+          continue;
+        }
+
+        const offset = parent.children.lastIndexOf(node);
+
+        if (offset !== -1) {
+          parent.children.splice(offset, 1);
+        }
+      }
+    };
+  }
+
+  private removeEmptyTailNode(
+    parent: Parent | undefined,
+    node: Paragraph | List,
+    insertNext: (content: RootContent[], replaceCurrent?: boolean) => void,
+  ): void {
+    if (!parent) {
+      return;
+    }
+
+    const pending = this.pendingStack.at(-1);
+
+    if (pending) {
+      pending.push({ parent, node });
+    } else {
+      insertNext([], true);
+    }
+  }
+
+  override runner: RepairPluginRunner = ({ node, parent, parents, insertNext }) => {
     if (!isRepairTreeTail(node, parents)) {
       return;
     }
@@ -60,13 +118,13 @@ export class IncompleteListMarkerRepairPlugin extends BaseRepairPlugin {
       node.children.pop();
 
       if (node.children.length === 0) {
-        insertNext([], true);
+        this.removeEmptyTailNode(parent, node, insertNext);
       }
 
       return;
     }
 
-    if (node.type !== 'paragraph') {
+    if (!isRepairNodeType(node, 'paragraph')) {
       return;
     }
 
@@ -93,6 +151,10 @@ export class IncompleteListMarkerRepairPlugin extends BaseRepairPlugin {
 
     if (value.length === 0) {
       node.children.splice(node.children.length - 1, 1);
+
+      if (node.children.length === 0) {
+        this.removeEmptyTailNode(parent, node, insertNext);
+      }
 
       return;
     }

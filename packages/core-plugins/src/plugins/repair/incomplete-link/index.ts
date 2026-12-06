@@ -8,6 +8,7 @@ import {
   isRepairNodeType,
   isRepairPhrasingParent,
   isRepairTreeTail,
+  markOpenRepairPhrasing,
 } from '../../../utils';
 import { BaseRepairPlugin } from '../base';
 import { RepairPluginKeys } from '../keys';
@@ -77,7 +78,14 @@ export class IncompleteLinkRepairPlugin extends BaseRepairPlugin {
       const replacement: PhrasingContent[] = [...candidate.prefix];
 
       if (candidate.label.length > 0) {
-        replacement.push({ type: 'link', url: '#', title: null, children: candidate.label });
+        replacement.push(
+          markOpenRepairPhrasing({
+            type: 'link',
+            url: '#',
+            title: null,
+            children: candidate.label,
+          }),
+        );
       }
 
       node.children.splice(0, node.children.length, ...replacement);

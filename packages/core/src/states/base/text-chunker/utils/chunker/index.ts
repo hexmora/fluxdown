@@ -15,6 +15,7 @@ import {
   hasUnfinishedMathStart,
   isPandocMath,
   normalizeLineEndings,
+  readDeepFlow,
   type TokenBoundary,
 } from './utils';
 
@@ -184,6 +185,11 @@ export class LexerChunker {
     // Until then, marked's paragraph clipping before it is also provisional.
     let stableLength = hasUnfinishedMathStart(markdown, this.config) ? 0 : markdown.length;
 
+    // Deeply indented fences and list items that marked split into separate paragraphs.
+    let deepFenceEnd = 0;
+
+    let deepList = false;
+
     for (const [index, { token, start, end }] of rootTokens.entries()) {
       const previous = last(spans);
 
@@ -203,6 +209,30 @@ export class LexerChunker {
 
       const insideContainer = this.containers.length > 0;
 
+      const insideDeepFlow: boolean =
+        !this.config.indentedCode &&
+        (start < deepFenceEnd ||
+          (deepList &&
+            (token.type === 'space' || token.type === 'list' || /^[\t ]/.test(token.raw))));
+
+      if (!this.config.indentedCode && token.type !== 'space') {
+        deepList &&= insideDeepFlow;
+
+        // Rescan only after an enclosing fence: its closer would otherwise look like an opener.
+        const flow =
+          token.type === 'paragraph'
+            ? readDeepFlow(markdown, Math.max(start, deepFenceEnd), end)
+            : undefined;
+
+        if (flow) {
+          deepList ||= flow.list;
+
+          deepFenceEnd = Math.max(deepFenceEnd, flow.fenceEnd ?? 0);
+        }
+      }
+
+      const openDeepFlow = !this.config.indentedCode && (deepList || end < deepFenceEnd);
+
       const needsContext = this.needsPreviousContext(
         previousToken,
         token,
@@ -215,12 +245,16 @@ export class LexerChunker {
 
       this.trackHtmlContainers(token);
 
-      if (token.type === 'space' || (previous && (insideContainer || needsContext))) {
+      if (
+        token.type === 'space' ||
+        (previous && (insideContainer || needsContext || insideDeepFlow))
+      ) {
         if (previous) {
           previous.end = end;
 
           if (token.type !== 'space') {
-            previous.boundary = this.containers.length === 0 ? getTokenBoundary(token) : undefined;
+            previous.boundary =
+              this.containers.length === 0 && !openDeepFlow ? getTokenBoundary(token) : undefined;
           }
         }
 
@@ -230,7 +264,8 @@ export class LexerChunker {
       spans.push({
         start: spans.length === 0 ? 0 : start,
         end,
-        boundary: this.containers.length === 0 ? getTokenBoundary(token) : undefined,
+        boundary:
+          this.containers.length === 0 && !openDeepFlow ? getTokenBoundary(token) : undefined,
       });
     }
 

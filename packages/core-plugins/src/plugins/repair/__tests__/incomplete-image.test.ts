@@ -82,6 +82,24 @@ describe('IncompleteImageRepairPlugin', () => {
     });
   });
 
+  test.each(['注意 !', 'Bonjour !', '10 !', 'Hello!', '你好!', 'x \\!', 'a?!'])(
+    'preserves spaced or sentence-final exclamation marks without hiding them: %j',
+    (source) => {
+      expect(repairMarkdown(source, new IncompleteImageRepairPlugin())).toEqual(
+        repairMarkdown(source, new IncompleteImageRepairPlugin(), { ending: false }),
+      );
+    },
+  );
+
+  test('preserves verified source provenance when stripping a line-start image opener !', () => {
+    const tree = repairMarkdown('line\n!', new IncompleteImageRepairPlugin());
+
+    expect(first(tree.children)).toMatchObject({
+      type: 'paragraph',
+      children: [{ type: 'text', value: 'line\n', data: { source: 'line\n' } }],
+    });
+  });
+
   test.each(imageCases)('creates a safe placeholder for $source', ({ source, alt }) => {
     expect(tailImage(source, new IncompleteImageRepairPlugin())).toMatchObject({
       type: 'image',

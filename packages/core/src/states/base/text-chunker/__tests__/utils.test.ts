@@ -447,6 +447,73 @@ describe('LexerChunker', () => {
       expectChunks(text, expected);
     });
   });
+
+  describe('flow constructs indented by four columns without indented code', () => {
+    const config: TextChunkerConfig = {
+      chunk: true,
+      indentedCode: false,
+      setextHeading: false,
+      tex: true,
+    };
+
+    test.each([
+      chunks(
+        'keeps a blank line inside an indented fence',
+        '    ```js\n    a\n\n    b\n    ```\n\n',
+        'z',
+      ),
+      chunks('keeps a tab-indented tilde fence intact', '\t~~~\n\ta\n\n\t~~~\n\n', 'z'),
+      chunks(
+        'keeps an unclosed indented fence through EOF',
+        'p\n\n',
+        '    ```\n    a\n\n    # b\n\nz',
+      ),
+      chunks(
+        'does not reopen a fence at its closer or over-merge following content',
+        '    ```\n    a\n\n    ```\n\n',
+        'z\n\n',
+        '    ```\n',
+      ),
+      chunks(
+        'keeps display math in an indented list item',
+        '     1. a\n        $$\n        E\n        $$\n\n',
+        'z',
+      ),
+      chunks('keeps a loose paragraph in an indented list item', '    - a\n\n      b\n\n', 'z'),
+      chunks('keeps later items of an indented list together', '    - a\n\n- b\n\n', 'z'),
+      chunks(
+        'splits an indented paragraph that opens no flow construct',
+        'a\n\n',
+        '    b\n\n',
+        'c',
+      ),
+    ])('$name', ({ text, expected }) => {
+      const result = new LexerChunker().chunk(text, config);
+
+      expect(result).toEqual(expected);
+      expect(result.join('')).toBe(text);
+    });
+
+    test('does not prematurely seal a deep list across incremental appends', () => {
+      const source = '    - a\n\n      b\n\n      c\n\nz';
+      const incremental = new LexerChunker();
+
+      for (let length = 1; length <= source.length; length += 1) {
+        const prefix = source.slice(0, length);
+
+        expect(incremental.chunk(prefix, config)).toEqual(new LexerChunker().chunk(prefix, config));
+      }
+    });
+
+    test('keeps splitting indented code blocks when indented code is enabled', () => {
+      expect(
+        new LexerChunker().chunk('    ```js\n    a\n\n    b\n    ```\n\nz', {
+          ...config,
+          indentedCode: true,
+        }),
+      ).toEqual(['    ```js\n    a\n\n    b\n    ```\n\n', 'z']);
+    });
+  });
 });
 
 describe('chunkPatchesByTexts', () => {
