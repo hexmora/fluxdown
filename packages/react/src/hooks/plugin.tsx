@@ -1,8 +1,12 @@
 import type { IPluginItem } from '@fluxdown/react-base-plugins/typings';
 
-import { filterDisabledBy, toPluginList } from '@fluxdown/react-base-plugins/base';
+import {
+  filterDisabledBy,
+  isPluginItemsEqual,
+  toPluginList,
+} from '@fluxdown/react-base-plugins/base';
 import { castArray } from '@fluxdown/utils';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 import { EL } from '../consts';
 
@@ -10,16 +14,32 @@ type PluginChannel = Exclude<keyof IPluginItem, 'config'>;
 
 type PluginList<T extends PluginChannel> = NonNullable<IPluginItem[T]>;
 
+const useStablePluginItems = <T extends IPluginItem | IPluginItem[]>(value: T): T => {
+  const currentRef = useRef(value);
+
+  const nextValue = isPluginItemsEqual(value, currentRef.current) ? currentRef.current : value;
+
+  useEffect(() => {
+    currentRef.current = nextValue;
+  }, [nextValue]);
+
+  return nextValue;
+};
+
 export function useMergePlugins(
   presets: IPluginItem[],
   plugins: IPluginItem | IPluginItem[] = EL,
 ): IPluginItem {
+  const stablePresets = useStablePluginItems(presets);
+
+  const stablePlugins = useStablePluginItems(plugins);
+
   return useMemo(() => {
-    const items = castArray(plugins);
+    const items = castArray(stablePlugins);
 
     const getByType = <T extends PluginChannel>(type: T): PluginList<T> => {
       const extras = toPluginList(items, type);
-      const defaults = filterDisabledBy(toPluginList(presets, type), extras);
+      const defaults = filterDisabledBy(toPluginList(stablePresets, type), extras);
 
       return [...defaults, ...extras] as PluginList<T>;
     };
@@ -32,5 +52,5 @@ export function useMergePlugins(
       renders: getByType('renders'),
       slots: getByType('slots'),
     };
-  }, [presets, plugins]);
+  }, [stablePresets, stablePlugins]);
 }

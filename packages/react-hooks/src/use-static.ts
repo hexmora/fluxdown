@@ -1,6 +1,13 @@
-import { useMemo } from 'react';
+import { useRef } from 'react';
+
+const UNINITIALIZED = Symbol('useStatic');
 
 export const useStatic = <T>(factory: () => T): T => {
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(factory, []);
+  const valueRef = useRef<T | typeof UNINITIALIZED>(UNINITIALIZED);
+
+  if (valueRef.current === UNINITIALIZED) {
+    valueRef.current = factory();
+  }
+
+  return valueRef.current;
 };

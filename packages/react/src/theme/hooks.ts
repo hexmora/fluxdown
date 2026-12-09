@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 import { isArray, isEqual, isObject, isString } from '@fluxdown/utils';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 import type { PartialThemeConfig, PresetKeys, Theme } from '../types';
 
@@ -27,15 +27,19 @@ const resolveThemeStyles = (theme: Theme): CSSProperties => {
 };
 
 export const useThemeStyles = (theme: Theme = 'light'): CSSProperties => {
-  const cache = useRef<{ theme: Theme; styles: CSSProperties }>();
+  const cache = useRef<{ theme: Theme; styles: CSSProperties } | undefined>(undefined);
 
-  if (cache.current && (cache.current.theme === theme || isEqual(cache.current.theme, theme))) {
-    return cache.current.styles;
-  }
+  const hit =
+    cache.current !== undefined &&
+    (cache.current.theme === theme || isEqual(cache.current.theme, theme));
 
-  const styles = resolveThemeStyles(theme);
+  const styles = hit ? cache.current!.styles : resolveThemeStyles(theme);
 
-  cache.current = { theme, styles };
+  useEffect(() => {
+    if (!hit) {
+      cache.current = { theme, styles };
+    }
+  }, [hit, styles, theme]);
 
   return styles;
 };

@@ -1,7 +1,8 @@
 import { FluxdownBase } from '@fluxdown/react-base';
 import { getReactProps } from '@fluxdown/react-plugins/base';
 import cn from 'classnames';
-import { forwardRef, memo, useMemo } from 'react';
+import { forwardRef, memo, useEffect, useMemo, useRef } from 'react';
+import { shallowEqual } from 'shallow-equal';
 
 import type { FluxdownRawProps, FluxdownRef } from './type';
 
@@ -14,6 +15,18 @@ export * from '../../types';
 export * from './type';
 export { isPropsEqual } from './utils';
 
+const useStableStyle = (style: FluxdownRawProps['style']): FluxdownRawProps['style'] => {
+  const styleRef = useRef(style);
+
+  const nextStyle = shallowEqual(style, styleRef.current) ? styleRef.current : style;
+
+  useEffect(() => {
+    styleRef.current = nextStyle;
+  }, [nextStyle]);
+
+  return nextStyle;
+};
+
 export const FluxdownRaw = /*#__PURE__*/ memo(
   /*#__PURE__*/ forwardRef<FluxdownRef, FluxdownRawProps>(function FluxdownRaw(
     { className, style, theme = 'light', plugins, ...props },
@@ -21,9 +34,11 @@ export const FluxdownRaw = /*#__PURE__*/ memo(
   ) {
     const themeStyles = useThemeStyles(theme);
 
+    const stableStyle = useStableStyle(style);
+
     const mergedStyle = useMemo(
-      () => (style ? { ...themeStyles, ...style } : themeStyles),
-      [style, themeStyles],
+      () => (stableStyle ? { ...themeStyles, ...stableStyle } : themeStyles),
+      [stableStyle, themeStyles],
     );
 
     return (

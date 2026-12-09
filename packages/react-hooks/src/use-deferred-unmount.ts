@@ -10,9 +10,17 @@ export const useDeferredUnmount = (callback: () => void): void => {
   }, [callback]);
 
   useEffect(() => {
+    let cleaned = false;
+
     generationRef.current += 1;
 
     return () => {
+      if (cleaned) {
+        return;
+      }
+
+      cleaned = true;
+
       const generation = ++generationRef.current;
 
       queueMicrotask(() => {
