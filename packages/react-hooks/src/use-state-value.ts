@@ -74,26 +74,21 @@ export function useStateValue<T, S = T>(
       const snapshot = state.value;
 
       if (!hasSelection) {
-        hasSelection = true;
-
-        nextSnapshot = snapshot;
-
         const selection = selector(snapshot);
 
         const instance = valueRef.current;
 
-        if (instance && distinctor(instance.value, selection)) {
-          nextSelection = instance.value;
+        nextSelection =
+          instance && distinctor(instance.value, selection) ? instance.value : selection;
 
-          return nextSelection;
-        }
+        nextSnapshot = snapshot;
 
-        nextSelection = selection;
+        hasSelection = true;
 
         return nextSelection;
       }
 
-      if (nextSnapshot === snapshot) {
+      if (Object.is(nextSnapshot, snapshot)) {
         return nextSelection;
       }
 

@@ -18,18 +18,30 @@ export const isPropsEqual = (left: ComparableProps, right: ComparableProps): boo
     return true;
   }
 
-  const leftStreaming = toStreamingConfig(left.streaming);
+  if (
+    left.text !== right.text ||
+    left.getProps !== right.getProps ||
+    !shallowEqual(left.build ?? EO, right.build ?? EO) ||
+    !isPatchesEqual(left.patches ?? EL, right.patches ?? EL)
+  ) {
+    return false;
+  }
 
-  const rightStreaming = toStreamingConfig(right.streaming);
+  if (left.streaming !== right.streaming) {
+    const leftStreaming = toStreamingConfig(left.streaming);
 
-  return [
-    left.text === right.text,
-    left.getProps === right.getProps,
-    shallowEqual(left.build ?? EO, right.build ?? EO),
-    leftStreaming.repairEnding === rightStreaming.repairEnding,
-    isPluginConfigEqual(leftStreaming.smooth, rightStreaming.smooth),
-    isPluggablesEqual(toEffects(leftStreaming.effect), toEffects(rightStreaming.effect)),
-    isPatchesEqual(left.patches ?? EL, right.patches ?? EL),
-    isPluginItemsEqual(left.plugins, right.plugins),
-  ].every((item) => item);
+    const rightStreaming = toStreamingConfig(right.streaming);
+
+    if (
+      leftStreaming.repairEnding !== rightStreaming.repairEnding ||
+      (leftStreaming.smooth !== rightStreaming.smooth &&
+        !isPluginConfigEqual(leftStreaming.smooth, rightStreaming.smooth)) ||
+      (leftStreaming.effect !== rightStreaming.effect &&
+        !isPluggablesEqual(toEffects(leftStreaming.effect), toEffects(rightStreaming.effect)))
+    ) {
+      return false;
+    }
+  }
+
+  return isPluginItemsEqual(left.plugins, right.plugins);
 };

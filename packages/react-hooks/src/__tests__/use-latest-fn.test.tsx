@@ -1,4 +1,6 @@
-import { renderHook } from '@testing-library/react';
+import { act, render, renderHook } from '@testing-library/react';
+import { startTransition, Suspense, useLayoutEffect, useState } from 'react';
+import { renderToString } from 'react-dom/server';
 
 import { useLatestFn } from '..';
 
@@ -53,4 +55,60 @@ describe('useLatestFn', () => {
     expect(result.current).toBeUndefined();
     expect(initial?.(1)).toBeUndefined();
   });
+});
+
+test('keeps the committed function while a new target suspends', async () => {
+  const blocked = new Promise<never>(() => {});
+  const attempted = jest.fn();
+  const capture = jest.fn<void, [() => string]>();
+  let update: (label: string) => void = jest.fn();
+
+  function Callback({ label }: { label: string }) {
+    const read = useLatestFn(() => label);
+
+    useLayoutEffect(() => {
+      capture(read);
+    }, [read]);
+
+    if (label === 'pending') {
+      attempted();
+
+      throw blocked;
+    }
+
+    return null;
+  }
+
+  function Harness() {
+    const [label, setLabel] = useState('initial');
+    update = setLabel;
+
+    return (
+      <Suspense fallback={null}>
+        <Callback label={label} />
+      </Suspense>
+    );
+  }
+
+  render(<Harness />);
+  const read = capture.mock.calls[0][0];
+
+  await act(async () => startTransition(() => update('pending')));
+
+  expect(attempted).toHaveBeenCalled();
+  expect(read()).toBe('initial');
+
+  act(() => update('final'));
+
+  expect(read()).toBe('final');
+});
+
+function ServerHarness() {
+  const read = useLatestFn(() => 'ssr-initial');
+
+  return <output>{read()}</output>;
+}
+
+test('exposes the initial callback under SSR where insertion effects are a no-op', () => {
+  expect(renderToString(<ServerHarness />)).toContain('ssr-initial');
 });
