@@ -1,26 +1,12 @@
-import type { MapperPluggable } from '@fluxdown/core';
-import type { ReactRenderExtraParams } from '@fluxdown/react-base-plugins/base';
-import type { PluggableConfigs, PluginSet } from '@fluxdown/types';
-import type { ReactNode } from 'react';
-
-import { Core, isPluggablesEqual, isPluginSetEqual } from '@fluxdown/core';
 import { PRESET_MAPPER_PLUGINS } from '@fluxdown/core-plugins/presets/mapper';
-import { SlotProvider } from '@fluxdown/react-base-plugins/base';
-import { useDeferredUnmount, useLatestFn, useStateOf, useStatic } from '@fluxdown/react-hooks';
-import { castArray } from '@fluxdown/utils';
+import { assert, castArray } from '@fluxdown/utils';
 import { forwardRef, memo, useId, useImperativeHandle, useMemo } from 'react';
-import { shallowEqual } from 'shallow-equal';
-import { D, render, S } from 'stative';
 
 import type { FluxdownBaseProps, FluxdownRef } from './type';
 
-import { RootReconciler } from '../components';
 import { EL, EO } from '../consts';
-import { RenderProvider } from '../context';
 import { usePlugins } from '../hooks';
-import { ReactRenderer } from '../modules';
 import {
-  isPatchesEqual,
   isPropsEqual,
   toBuildConfig,
   toEffectMappers,
@@ -28,6 +14,8 @@ import {
   toSmoothConfig,
   toStreamingConfig,
 } from './utils';
+import { DocumentContent } from './utils/document-content';
+import { CommitDocument, useDocument } from './utils/use-document';
 
 export * from './type';
 export { isPropsEqual } from './utils';
@@ -40,82 +28,51 @@ export const FluxdownBase = /*#__PURE__*/ memo(
       streaming = false,
       patches: _patches = EL,
       plugins: _plugins,
-      getProps: _getProps,
+      getProps,
     },
     ref,
   ) {
     const { repairEnding, smooth: _smooth, effect } = toStreamingConfig(streaming);
 
-    const getProps = useLatestFn(_getProps);
-
     const effects = toEffectMappers(toEffects(effect), PRESET_MAPPER_PLUGINS);
 
     const idPrefix = useId();
 
-    const build = useStateOf(toBuildConfig({ base: _build, repairEnding, idPrefix }), shallowEqual);
-
+    const build = toBuildConfig({ base: _build, repairEnding, idPrefix });
     const smooth = toSmoothConfig(_smooth);
-
-    const patches = useStateOf(_patches, isPatchesEqual);
-
-    const text = useStateOf(_text);
-
     const plugins = useMemo(() => castArray(_plugins), [_plugins]);
 
-    const _remarks = usePlugins(plugins, 'remarks');
-
-    const _rehypes = usePlugins(plugins, 'rehypes');
-
-    const _repairs = usePlugins(plugins, 'repairs');
-
-    const _mappers = usePlugins(plugins, 'mappers');
-
-    const _renders = usePlugins(plugins, 'renders');
-
+    const remarks = usePlugins(plugins, 'remarks');
+    const rehypes = usePlugins(plugins, 'rehypes');
+    const repairs = usePlugins(plugins, 'repairs');
+    const mappers = usePlugins(plugins, 'mappers');
+    const renders = usePlugins(plugins, 'renders');
     const slots = usePlugins(plugins, 'slots');
 
-    const remarks = useStateOf(_remarks, isPluggablesEqual);
+    const { current, owner, update } = useDocument({
+      build,
+      patches: _patches,
+      text: _text,
+      remarks,
+      rehypes,
+      repairs,
+      mappers: [[...mappers, ...effects], { smooth }],
+      renders,
+      slots,
+      getProps,
+    });
 
-    const rehypes = useStateOf(_rehypes, isPluggablesEqual);
+    useImperativeHandle(ref, () => {
+      assert(owner.current, 'Expected the Fluxdown document to be initialized during commit.');
 
-    const repairs = useStateOf(_repairs, isPluggablesEqual);
-
-    const mappers = useStateOf<PluginSet<MapperPluggable, PluggableConfigs<MapperConfigs>>>(
-      [[..._mappers, ...effects], { smooth }],
-      isPluginSetEqual,
-    );
-
-    const renders = useStateOf(_renders, isPluggablesEqual);
-
-    const core = useStatic(() =>
-      render(
-        S([
-          Core<ReactNode, ReactRenderExtraParams>,
-          {
-            Renderer: D(ReactRenderer),
-            build,
-            patches,
-            rehypes,
-            remarks,
-            renders,
-            repairs,
-            mappers,
-            text,
-          },
-        ]),
-      ),
-    );
-
-    useImperativeHandle(ref, () => core, [core]);
-
-    useDeferredUnmount(() => core.destroy());
+      return owner.current.core;
+    }, [owner]);
 
     return (
-      <SlotProvider plugins={slots}>
-        <RenderProvider value={{ getProps }}>
-          <RootReconciler>{core.value}</RootReconciler>
-        </RenderProvider>
-      </SlotProvider>
+      <>
+        {update && <CommitDocument update={update} />}
+        {current && <DocumentContent document={current} />}
+      </>
     );
   }),
   isPropsEqual,

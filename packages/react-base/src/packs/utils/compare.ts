@@ -18,18 +18,20 @@ export const isPropsEqual = (left: ComparableProps, right: ComparableProps): boo
     return true;
   }
 
+  if (left.text !== right.text || left.getProps !== right.getProps) {
+    return false;
+  }
+
   const leftStreaming = toStreamingConfig(left.streaming);
 
   const rightStreaming = toStreamingConfig(right.streaming);
 
-  return [
-    left.text === right.text,
-    left.getProps === right.getProps,
-    shallowEqual(left.build ?? EO, right.build ?? EO),
-    leftStreaming.repairEnding === rightStreaming.repairEnding,
-    isPluginConfigEqual(leftStreaming.smooth, rightStreaming.smooth),
-    isPluggablesEqual(toEffects(leftStreaming.effect), toEffects(rightStreaming.effect)),
-    isPatchesEqual(left.patches ?? EL, right.patches ?? EL),
-    isPluginItemsEqual(left.plugins, right.plugins),
-  ].every((item) => item);
+  return (
+    shallowEqual(left.build ?? EO, right.build ?? EO) &&
+    leftStreaming.repairEnding === rightStreaming.repairEnding &&
+    isPluginConfigEqual(leftStreaming.smooth, rightStreaming.smooth) &&
+    isPluggablesEqual(toEffects(leftStreaming.effect), toEffects(rightStreaming.effect)) &&
+    isPatchesEqual(left.patches ?? EL, right.patches ?? EL) &&
+    isPluginItemsEqual(left.plugins, right.plugins)
+  );
 };

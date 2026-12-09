@@ -1,11 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useInsertionEffect, useRef } from 'react';
 
 export const useDeferredUnmount = (callback: () => void): void => {
   const callbackRef = useRef(callback);
 
   const generationRef = useRef(0);
 
-  callbackRef.current = callback;
+  useInsertionEffect(() => {
+    callbackRef.current = callback;
+  }, [callback]);
 
   useEffect(() => {
     generationRef.current += 1;

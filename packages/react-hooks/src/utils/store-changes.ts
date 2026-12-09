@@ -4,14 +4,14 @@ let deferDepth = 0;
 
 let flushScheduled = false;
 
-let pendingStoreChanges: StoreChangeFunction[] = [];
+let pendingStoreChanges = new Set<StoreChangeFunction>();
 
 export const flushStoreChanges = () => {
   flushScheduled = false;
 
   const storeChanges = pendingStoreChanges;
 
-  pendingStoreChanges = [];
+  pendingStoreChanges = new Set();
 
   for (const storeChange of storeChanges) {
     storeChange();
@@ -19,9 +19,7 @@ export const flushStoreChanges = () => {
 };
 
 const scheduleStoreChange = (storeChange: StoreChangeFunction) => {
-  if (!pendingStoreChanges.includes(storeChange)) {
-    pendingStoreChanges.push(storeChange);
-  }
+  pendingStoreChanges.add(storeChange);
 
   if (flushScheduled) {
     return;
@@ -39,7 +37,13 @@ export const notifyStoreChange = (storeChange: StoreChangeFunction) => {
     return;
   }
 
+  cancelStoreChange(storeChange);
+
   storeChange();
+};
+
+export const cancelStoreChange = (storeChange: StoreChangeFunction) => {
+  pendingStoreChanges.delete(storeChange);
 };
 
 export const deferStoreChanges = (update: () => void) => {
