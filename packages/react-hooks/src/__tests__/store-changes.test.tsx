@@ -1,7 +1,13 @@
 import { renderHook } from '@testing-library/react';
 import { MutableState } from 'stative';
 
-import { deferStoreChanges, flushStoreChanges, useStateSubscribe } from '../utils';
+import {
+  cancelStoreChange,
+  deferStoreChanges,
+  flushStoreChanges,
+  notifyStoreChange,
+  useStateSubscribe,
+} from '../utils';
 
 test('delivers one notification for a burst of deferred updates', async () => {
   const state = MutableState.of(0);
@@ -45,4 +51,75 @@ test('folds a pending notification into an immediate one and cancels it on unsub
 
   expect(unsubscribeState).toHaveBeenCalledTimes(1);
   expect(notify).toHaveBeenCalledTimes(1);
+});
+
+test('an immediate notification consumes its queued predecessor', () => {
+  const notify = jest.fn();
+
+  deferStoreChanges(() => notifyStoreChange(notify));
+  notifyStoreChange(notify);
+  flushStoreChanges();
+
+  expect(notify).toHaveBeenCalledTimes(1);
+});
+
+test('preserves original FIFO order when a head listener throws after queuing a new tail', () => {
+  const order: string[] = [];
+
+  deferStoreChanges(() => {
+    notifyStoreChange(() => {
+      order.push('A');
+      deferStoreChanges(() => notifyStoreChange(() => order.push('C')));
+
+      throw new Error('listener failed');
+    });
+
+    notifyStoreChange(() => order.push('B'));
+  });
+
+  expect(() => flushStoreChanges()).toThrow('listener failed');
+
+  flushStoreChanges();
+
+  expect(order).toEqual(['A', 'B', 'C']);
+});
+
+test('cancelling a callback during a drain prevents it from running or being requeued after an exception', () => {
+  const cancelled = jest.fn();
+
+  deferStoreChanges(() => {
+    notifyStoreChange(() => {
+      cancelStoreChange(cancelled);
+
+      throw new Error('listener failed');
+    });
+
+    notifyStoreChange(cancelled);
+  });
+
+  expect(() => flushStoreChanges()).toThrow('listener failed');
+
+  flushStoreChanges();
+
+  expect(cancelled).not.toHaveBeenCalled();
+});
+
+test('guards against re-entrant flushStoreChanges calls during an active drain', () => {
+  const order: string[] = [];
+
+  deferStoreChanges(() => {
+    notifyStoreChange(() => {
+      order.push('first');
+      flushStoreChanges();
+      order.push('first-end');
+    });
+
+    notifyStoreChange(() => {
+      order.push('second');
+    });
+  });
+
+  flushStoreChanges();
+
+  expect(order).toEqual(['first', 'first-end', 'second']);
 });

@@ -1,18 +1,27 @@
 import type { SmoothTickerClass } from '@fluxdown/core-plugins/plugins/mapper/smooth';
-import type { IReactRenderPluggable, ReactRenderParams } from '@fluxdown/react-base-plugins/base';
+import type {
+  AnySlotPluggable,
+  IReactRenderPluggable,
+  ParagraphProps,
+  ReactRenderParams,
+} from '@fluxdown/react-base-plugins/base';
 import type { ReactNode } from 'react';
 
 import {
   BaseSmoothScheduler,
   BaseSmoothTicker,
 } from '@fluxdown/core-plugins/plugins/mapper/smooth';
-import { BaseReactRenderPlugin } from '@fluxdown/react-base-plugins/base';
+import { BaseReactRenderPlugin, BaseSlotPlugin } from '@fluxdown/react-base-plugins/base';
+import { PluginPriority } from '@fluxdown/types';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
-import { createRef, StrictMode } from 'react';
+import { createRef, Profiler, StrictMode, useLayoutEffect, useRef } from 'react';
 import { MutableState } from 'stative';
 
 import { RootReconciler } from '../components';
+import { orderRenderPlugins } from '../components/block-reconciler/utils';
 import { FluxdownBase, type FluxdownRef, isPropsEqual } from '../packs';
+import { toBuildConfig } from '../packs/utils';
+import { createDocument } from '../packs/utils/document';
 
 const createManualTicker = () => {
   const instances: Array<{
@@ -492,5 +501,216 @@ describe('react-base StrictMode, streaming, and rapid config switching', () => {
     );
 
     expect(isPropsEqual(guardedLeft, guardedRight)).toBe(false);
+  });
+
+  test('parent useLayoutEffect reads rendered DOM and ref on initial mount in a single commit', () => {
+    const measured: Array<{ text: string; hasParagraph: boolean; hasRef: boolean }> = [];
+    let commitCount = 0;
+
+    function Parent() {
+      const containerRef = useRef<HTMLDivElement>(null);
+      const fluxdownRef = useRef<FluxdownRef>(null);
+
+      useLayoutEffect(() => {
+        const container = containerRef.current;
+
+        measured.push({
+          text: container?.textContent ?? '',
+          hasParagraph: Boolean(container?.querySelector('p')),
+          hasRef: Boolean(fluxdownRef.current && !fluxdownRef.current.value.closed),
+        });
+      }, []);
+
+      return (
+        <div ref={containerRef}>
+          <Profiler
+            id="initial-mount"
+            onRender={() => {
+              commitCount += 1;
+            }}
+          >
+            <FluxdownBase
+              plugins={{ renders: [TextRenderPlugin as unknown as IReactRenderPluggable] }}
+              ref={fluxdownRef}
+              text="first paint ready"
+            />
+          </Profiler>
+        </div>
+      );
+    }
+
+    render(<Parent />);
+
+    expect(commitCount).toBe(1);
+    expect(measured).toEqual([{ text: 'first paint ready', hasParagraph: true, hasRef: true }]);
+  });
+
+  test('createDocument.destroy closes core, slots, and all 10 own MutableStates in strict order', () => {
+    const order: string[] = [];
+
+    class DestroyTrackedRender extends BaseReactRenderPlugin {
+      static readonly key = 'doc-destroy-render';
+
+      override match() {
+        return false;
+      }
+
+      override render() {
+        return null;
+      }
+
+      override destroy() {
+        order.push('render');
+        super.destroy();
+      }
+    }
+
+    class DestroyTrackedSlot extends BaseSlotPlugin<'Paragraph'> {
+      static readonly key = 'doc-destroy-slot';
+
+      readonly type = 'Paragraph';
+
+      readonly Component = ({ children }: ParagraphProps) => <p>{children}</p>;
+
+      override destroy() {
+        order.push('slot');
+        super.destroy();
+      }
+    }
+
+    const doc = createDocument({
+      build: toBuildConfig({ base: {}, repairEnding: false, idPrefix: 'doc-destroy' }),
+      patches: [],
+      text: 'destroy check',
+      remarks: [],
+      rehypes: [],
+      repairs: [],
+      mappers: [[], { smooth: { enabled: false } }],
+      renders: [DestroyTrackedRender as unknown as IReactRenderPluggable],
+      slots: [DestroyTrackedSlot as unknown as AnySlotPluggable],
+      getProps: undefined,
+    });
+
+    // Force lazy graphs to initialize before teardown.
+    void doc.core.value.value;
+    void doc.slots.value.value;
+
+    const origCoreDestroy = doc.core.destroy.bind(doc.core);
+    const origSlotsDestroy = doc.slots.destroy.bind(doc.slots);
+
+    jest.spyOn(doc.core, 'destroy').mockImplementation(() => {
+      order.push('core');
+      origCoreDestroy();
+    });
+
+    jest.spyOn(doc.slots, 'destroy').mockImplementation(() => {
+      order.push('slots');
+      origSlotsDestroy();
+    });
+
+    const stateNames = [
+      'build',
+      'patches',
+      'rehypes',
+      'remarks',
+      'renders',
+      'repairs',
+      'mappers',
+      'text',
+      'getProps',
+      'slotInputs',
+    ];
+
+    doc.inputStates.forEach((state, index) => {
+      const origStateDestroy = state.destroy.bind(state);
+
+      jest.spyOn(state, 'destroy').mockImplementation(() => {
+        order.push(`state:${stateNames[index]}`);
+        origStateDestroy();
+      });
+    });
+
+    expect(doc.inputStates).toHaveLength(10);
+    expect(doc.closed).toBe(false);
+
+    doc.destroy();
+    // Idempotent second destroy does nothing.
+    doc.destroy();
+
+    expect(doc.closed).toBe(true);
+    expect(doc.core.value.closed).toBe(true);
+    expect(doc.slots.value.closed).toBe(true);
+    expect(doc.inputStates.every((state) => state.closed)).toBe(true);
+    expect(order[0]).toBe('core');
+    expect(order.indexOf('slots')).toBeGreaterThan(order.indexOf('core'));
+    expect(order.indexOf('state:build')).toBeGreaterThan(order.indexOf('slots'));
+    expect(order.slice(-10)).toEqual(stateNames.map((name) => `state:${name}`));
+  });
+
+  test('orderRenderPlugins reflects in-place priority and array mutations without stale cache', () => {
+    class MutablePriorityPlugin extends BaseReactRenderPlugin {
+      override readonly config: { priority: number };
+
+      constructor(priority: number) {
+        super();
+        this.config = { priority };
+      }
+
+      override match() {
+        return false;
+      }
+
+      override render() {
+        return null;
+      }
+    }
+
+    const first = new MutablePriorityPlugin(PluginPriority.Default);
+    const second = new MutablePriorityPlugin(PluginPriority.Default);
+    const plugins = [first, second];
+
+    expect(orderRenderPlugins(plugins)[0]).toBe(second);
+
+    first.config.priority = PluginPriority.High;
+    expect(orderRenderPlugins(plugins)[0]).toBe(first);
+
+    const third = new MutablePriorityPlugin(PluginPriority.High - 10);
+    plugins.push(third);
+    expect(orderRenderPlugins(plugins)[0]).toBe(third);
+  });
+
+  test('createDocument registers uncommitted instances with FinalizationRegistry and unregisters on commit', () => {
+    if (typeof FinalizationRegistry !== 'function') {
+      return;
+    }
+
+    const registerSpy = jest.spyOn(FinalizationRegistry.prototype, 'register');
+    const unregisterSpy = jest.spyOn(FinalizationRegistry.prototype, 'unregister');
+
+    const doc = createDocument({
+      build: toBuildConfig({ base: {}, repairEnding: false, idPrefix: 'doc-gc' }),
+      patches: [],
+      text: 'gc fallback check',
+      remarks: [],
+      rehypes: [],
+      repairs: [],
+      mappers: [[], { smooth: { enabled: false } }],
+      renders: [],
+      slots: [],
+      getProps: undefined,
+    });
+
+    expect(registerSpy).toHaveBeenCalledWith(doc, expect.any(Function), doc);
+
+    // Invoking the registered fallback callback directly simulates GC on an abandoned document.
+    const fallbackDispose = registerSpy.mock.calls[0]?.[1] as (() => void) | undefined;
+
+    doc.commit();
+    expect(unregisterSpy).toHaveBeenCalledWith(doc);
+
+    // Fallback dispose still cleanly closes everything if invoked before destroy.
+    fallbackDispose?.();
+    expect(doc.closed).toBe(true);
+    expect(doc.inputStates.every((state) => state.closed)).toBe(true);
   });
 });

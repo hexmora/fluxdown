@@ -1,7 +1,7 @@
 import { FluxdownBase } from '@fluxdown/react-base';
 import { getReactProps } from '@fluxdown/react-plugins/base';
 import cn from 'classnames';
-import { forwardRef, memo, useEffect, useMemo, useRef } from 'react';
+import { forwardRef, memo, useInsertionEffect, useMemo, useRef } from 'react';
 import { shallowEqual } from 'shallow-equal';
 
 import type { FluxdownRawProps, FluxdownRef } from './type';
@@ -20,7 +20,7 @@ const useStableStyle = (style: FluxdownRawProps['style']): FluxdownRawProps['sty
 
   const nextStyle = shallowEqual(style, styleRef.current) ? styleRef.current : style;
 
-  useEffect(() => {
+  useInsertionEffect(() => {
     styleRef.current = nextStyle;
   }, [nextStyle]);
 

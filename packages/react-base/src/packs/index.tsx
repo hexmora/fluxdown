@@ -65,13 +65,13 @@ export const FluxdownBase = /*#__PURE__*/ memo(
     useImperativeHandle(ref, () => {
       assert(owner.current, 'Expected the Fluxdown document to be initialized during commit.');
 
-      return owner.current.core;
-    }, [owner]);
+      return owner.current === current ? current.core : owner.current.core;
+    }, [current, owner]);
 
     return (
       <>
         {update && <CommitDocument update={update} />}
-        {current && <DocumentContent document={current} />}
+        <DocumentContent document={current} />
       </>
     );
   }),

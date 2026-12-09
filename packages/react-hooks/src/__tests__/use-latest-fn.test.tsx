@@ -1,5 +1,6 @@
 import { act, render, renderHook } from '@testing-library/react';
 import { startTransition, Suspense, useLayoutEffect, useState } from 'react';
+import { renderToString } from 'react-dom/server';
 
 import { useLatestFn } from '..';
 
@@ -100,4 +101,14 @@ test('keeps the committed function while a new target suspends', async () => {
   act(() => update('final'));
 
   expect(read()).toBe('final');
+});
+
+function ServerHarness() {
+  const read = useLatestFn(() => 'ssr-initial');
+
+  return <output>{read()}</output>;
+}
+
+test('exposes the initial callback under SSR where insertion effects are a no-op', () => {
+  expect(renderToString(<ServerHarness />)).toContain('ssr-initial');
 });

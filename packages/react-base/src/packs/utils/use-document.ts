@@ -1,7 +1,7 @@
 import { useDeferredUnmount } from '@fluxdown/react-hooks';
 import { useInsertionEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import type { DocumentInputs } from './document';
+import type { DocumentInputs, DocumentOwner } from './document';
 
 import { createDocument } from './document';
 
@@ -16,28 +16,43 @@ export const CommitDocument = ({ update }: { update: () => void }) => {
 };
 
 export const useDocument = (inputs: DocumentInputs) => {
-  const needsServerSnapshot = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
+  // Only used to omit `<CommitDocument>` during SSR/hydration snapshots so `renderToString`
+  // never emits a `useLayoutEffect` server warning while client mounts stay single-commit.
+  const isServerSnapshot = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
 
-  // The server and the hydration pass need markup before layout effects can run.
-  const [serverDocument] = useState(() => (needsServerSnapshot ? createDocument(inputs) : null));
-  const [committed, setCommitted] = useState<typeof serverDocument>(null);
-  const owner = useRef<typeof serverDocument>(null);
+  // Lazily create the document owner without evaluating `.value` in `FluxdownBase` render.
+  // `memo(DocumentContent)` evaluates `slots.value` and `core.value` on demand when React
+  // enters child reconciliation, giving a single-commit initial mount with StrictMode safety.
+  const [document, setDocument] = useState<DocumentOwner>(() => createDocument(inputs));
+  const owner = useRef<DocumentOwner | null>(null);
 
   useInsertionEffect(() => {
-    owner.current ??= serverDocument;
-  }, [serverDocument]);
+    if (!owner.current && !document.closed) {
+      owner.current = document;
+      document.commit();
+    }
+  }, [document]);
 
   const update = () => {
-    if (owner.current) {
+    if (owner.current && !owner.current.closed) {
       owner.current.update(inputs);
 
       return;
     }
 
+    if (!document.closed) {
+      owner.current = document;
+      document.commit();
+      document.update(inputs);
+
+      return;
+    }
+
+    // Recovery path (e.g., React 19 `<Activity>` hidden -> visible after deferred unmount):
+    // recreate a live document owner synchronously in layout commit before paint.
     const next = createDocument(inputs);
 
     try {
-      // Initialize both lazy graphs before React renders their subscribers.
       void next.core.value.value;
       void next.slots.value.value;
     } catch (error) {
@@ -46,8 +61,9 @@ export const useDocument = (inputs: DocumentInputs) => {
       throw error;
     }
 
+    next.commit();
     owner.current = next;
-    setCommitted(next);
+    setDocument(next);
   };
 
   useDeferredUnmount(() => {
@@ -58,8 +74,8 @@ export const useDocument = (inputs: DocumentInputs) => {
   });
 
   return {
-    current: committed ?? serverDocument,
+    current: document,
     owner,
-    update: needsServerSnapshot ? null : update,
+    update: isServerSnapshot ? null : update,
   };
 };

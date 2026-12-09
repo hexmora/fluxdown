@@ -17,7 +17,10 @@ export function useLatestFn<P extends unknown[], R>(
 ): FunctionType<P, R> | null | undefined {
   const targetRef = useRef(target);
 
-  // A transition may render and never commit. Keep the visible tree on its committed callback.
+  // Commit-phase ref sync via `useInsertionEffect`:
+  // - Only guarantees the latest closure is visible after commit (effects / event handlers).
+  // - Immune to abandoned / suspended concurrent renders.
+  // - Under SSR `useInsertionEffect` is a no-op and `targetRef` keeps the initial render callback.
   useInsertionEffect(() => {
     targetRef.current = target;
   }, [target]);

@@ -1,14 +1,8 @@
 import { act, cleanup, render, renderHook, waitFor } from '@testing-library/react';
-import { memo, type ReactNode, StrictMode } from 'react';
+import { memo, type ReactNode, startTransition, StrictMode, Suspense, useState } from 'react';
 import { MutableState } from 'stative';
 
-import {
-  useDeferredUnmount,
-  useMemoValue,
-  useStateOf,
-  useStateValue,
-  useStatic,
-} from '..';
+import { useDeferredUnmount, useMemoValue, useStateOf, useStateValue, useStatic } from '..';
 import { deferStoreChanges, flushStoreChanges, useStateSubscribe } from '../utils';
 
 const strictWrapper = ({ children }: { children: ReactNode }) => (
@@ -140,6 +134,49 @@ describe('react-hooks lifecycle & streaming hardening', () => {
     await waitFor(() => {
       expect(onUnmount).toHaveBeenCalledTimes(1);
     });
+  });
+
+  test('useDeferredUnmount runs the committed cleanup callback even when a pending transition suspends', async () => {
+    const pending = new Promise<never>(() => {});
+    const didRenderPending = jest.fn();
+    const cleanupSpy = jest.fn();
+    let change: (label: string) => void = jest.fn();
+
+    function Child({ label }: { label: string }) {
+      useDeferredUnmount(() => cleanupSpy(label));
+
+      if (label === 'pending') {
+        didRenderPending();
+
+        throw pending;
+      }
+
+      return null;
+    }
+
+    function Parent() {
+      const [label, setLabel] = useState('committed');
+      change = setLabel;
+
+      return (
+        <Suspense fallback={null}>
+          <Child label={label} />
+        </Suspense>
+      );
+    }
+
+    const view = render(<Parent />);
+
+    await act(async () => {
+      startTransition(() => change('pending'));
+    });
+
+    expect(didRenderPending).toHaveBeenCalled();
+
+    view.unmount();
+    await act(async () => {});
+
+    expect(cleanupSpy.mock.calls).toEqual([['committed']]);
   });
 
   test('useStatic retains undefined and null factory results without re-invoking factory', () => {

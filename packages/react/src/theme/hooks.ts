@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 import { isArray, isEqual, isObject, isString } from '@fluxdown/utils';
-import { useEffect, useRef } from 'react';
+import { useInsertionEffect, useRef } from 'react';
 
 import type { PartialThemeConfig, PresetKeys, Theme } from '../types';
 
@@ -35,7 +35,7 @@ export const useThemeStyles = (theme: Theme = 'light'): CSSProperties => {
 
   const styles = hit ? cache.current!.styles : resolveThemeStyles(theme);
 
-  useEffect(() => {
+  useInsertionEffect(() => {
     if (!hit) {
       cache.current = { theme, styles };
     }

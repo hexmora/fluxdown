@@ -6,7 +6,7 @@ import {
   toPluginList,
 } from '@fluxdown/react-base-plugins/base';
 import { castArray } from '@fluxdown/utils';
-import { useEffect, useMemo, useRef } from 'react';
+import { useInsertionEffect, useMemo, useRef } from 'react';
 
 import { EL } from '../consts';
 
@@ -19,7 +19,7 @@ const useStablePluginItems = <T extends IPluginItem | IPluginItem[]>(value: T): 
 
   const nextValue = isPluginItemsEqual(value, currentRef.current) ? currentRef.current : value;
 
-  useEffect(() => {
+  useInsertionEffect(() => {
     currentRef.current = nextValue;
   }, [nextValue]);
 

@@ -14,6 +14,10 @@ import { RenderProvider } from '../../context';
 const selectConverter = (converter?: GetPropsFunction | null) =>
   typeof converter === 'function' ? true : converter;
 
+// Sync contract with `@fluxdown/react-base-plugins` (`SlotProvider` / `useSlots`):
+// Grouping `instances` by `instance.type` and passing them to `useComposedSlots` + `SlotsContext`
+// mirrors `packages/react-base-plugins/src/base/slot/hooks.ts` and `components/slot-provider`.
+// Keep slot grouping/composition semantics aligned if `@fluxdown/react-base-plugins` changes.
 export const DocumentContent = /*#__PURE__*/ memo(function DocumentContent({
   document: { core, getProps, slots },
 }: {
