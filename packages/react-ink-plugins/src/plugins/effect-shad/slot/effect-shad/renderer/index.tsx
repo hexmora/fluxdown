@@ -2,35 +2,29 @@ import { Text } from 'ink';
 
 import type { ShadProps } from '../../../../../base';
 
-import { toInkColor, useTextStyle, useTheme } from '../../../../../base';
-import { countNodeChars, renderShadedNode } from './utils';
+import { mixHexColor, toInkColor, useAppear, useTextStyle, useTheme } from '../../../../../base';
 
-export const ShadRenderer = ({ active, isActive, leading }: ShadProps) => {
+// Linear progress over time reads as an even gradient across the tail at a steady pace.
+export const ShadRenderer = ({ children, duration, start }: ShadProps) => {
   const { tokens } = useTheme();
 
   const { color: inheritedColor } = useTextStyle();
 
-  if (!isActive) {
-    return (
-      <Text>
-        {leading}
-        {active}
-      </Text>
-    );
+  const { complete, progress } = useAppear(start, duration);
+
+  if (complete) {
+    return <Text>{children}</Text>;
   }
 
-  const total = countNodeChars(active);
+  const targetColor = toInkColor(inheritedColor) ?? tokens.colors.fg;
 
-  const fg = toInkColor(inheritedColor) ?? tokens.colors.fg;
+  const baseColor = toInkColor(tokens.colors.bg) ?? '#161821';
 
-  const bg = toInkColor(tokens.colors.bg) ?? '#161821';
-
-  const shaded = total > 0 ? renderShadedNode(active, { total, cursor: 0, fg, bg }) : active;
+  const color = mixHexColor(baseColor, targetColor, progress);
 
   return (
-    <Text>
-      {leading}
-      {shaded}
+    <Text color={color} dimColor={progress < 0.45}>
+      {children}
     </Text>
   );
 };

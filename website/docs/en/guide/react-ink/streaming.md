@@ -24,7 +24,7 @@ Always pass the complete text received so far. If your stream emits incremental 
 
 ## Smoothing and animation
 
-`streaming={true}` enables ending repair, smooth output, and the `scale` effect. Because Node.js terminals do not provide `requestAnimationFrame`, Fluxdown automatically selects its interval ticker for smooth output. Pass an object to configure each piece separately:
+`streaming={true}` enables ending repair, smooth output, and the `scale` effect. Because Node.js terminals do not provide `requestAnimationFrame`, Fluxdown automatically selects its interval driver for smooth output. Pass an object to configure each piece separately:
 
 ```tsx
 <Fluxdown
