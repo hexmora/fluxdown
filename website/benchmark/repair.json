@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-05T18:46:25.238Z",
-    "date": "2026-12-05",
+    "generatedAt": "2026-12-15T10:04:24.652Z",
+    "date": "2026-12-15",
     "cases": 1327,
     "framesPerLibrary": 35741,
     "categories": [
@@ -20,7 +20,7 @@
       "歧义与普通文本"
     ],
     "corpusSha256": "ee09f8c62fde6b56f8263f4aa959dd9ba282956f028ec19681b6851585e51251",
-    "fluxdownCommit": "0a993695342845c11251bdad052af66055f5b2b1",
+    "fluxdownCommit": "97103092ad1634a5698252518c35597ba80155c2",
     "fluxdownSourceHash": "874380bf31b163029e1aa763b9a6471418b241313623dd08e58966a45891a976",
     "lockfileSha256": "c592119b9744b8d3538ec752379489ef4e031ef0055dab8e9743a299ce9a25a0",
     "source": "workspace release candidate",
@@ -35,7 +35,7 @@
     {
       "id": "fluxdown",
       "name": "Fluxdown",
-      "version": "0.14.6",
+      "version": "0.14.7",
       "source": "https://github.com/hexmora/fluxdown",
       "profile": "React full; default repair, repairEnding; smooth/effect off; tex/footnote off; indentedCode/setextHeading on; code toolbar/highlighter disabled.",
       "metrics": {
