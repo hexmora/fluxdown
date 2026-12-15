@@ -12,10 +12,4 @@
   vertical-align: middle;
 
   object-fit: contain;
-
-  &:only-child {
-    display: block;
-
-    margin-inline: auto;
-  }
 }
