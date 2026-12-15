@@ -1,7 +1,7 @@
 @use "@prefix" as *;
 
 .root {
-  color: var(--#{$prefix}-colors-fg);
+  color: inherit;
   font-weight: var(--#{$prefix}-typography-font-weight-bold);
 
   > em {

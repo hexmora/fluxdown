@@ -19,7 +19,6 @@
     min-height: 12rem;
     max-height: 40rem;
     margin: 0;
-    justify-content: center;
     padding: var(--#{$prefix}-spacing-lg);
     overflow: auto;
 
@@ -47,6 +46,7 @@
       width: auto;
       height: auto;
       flex: 0 0 auto;
+      margin-inline: auto;
       align-self: flex-start;
     }
   }

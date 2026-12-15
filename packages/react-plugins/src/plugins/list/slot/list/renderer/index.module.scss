@@ -4,10 +4,29 @@
   margin-block: var(--#{$prefix}-spacing-md);
   padding-inline-start: var(--#{$prefix}-spacing-xl);
 
+  list-style-position: outside;
+
   color: inherit;
   line-height: var(--#{$prefix}-typography-line-height-md);
 
+  &:where(ul) {
+    list-style-type: disc;
+  }
+
+  :where(&) &:where(ul) {
+    list-style-type: circle;
+  }
+
+  :where(& &) &:where(ul) {
+    list-style-type: square;
+  }
+
+  &:where(ol) {
+    list-style-type: decimal;
+  }
+
   > li {
+    list-style: inherit;
     padding-inline-start: var(--#{$prefix}-spacing-xs);
     margin-block: var(--#{$prefix}-spacing-xs);
 
@@ -60,6 +79,7 @@
           background: var(--#{$prefix}-colors-accent);
 
           &::after {
+            box-sizing: content-box;
             display: block;
             width: 0.25em;
             height: 0.5em;
