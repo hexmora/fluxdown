@@ -64,6 +64,14 @@ import {
   values,
 } from '../index';
 
+const createCyclicValue = (label: string): Record<string, unknown> => {
+  const value: Record<string, unknown> = { self: undefined, label };
+
+  value.self = value;
+
+  return value;
+};
+
 describe('guards', () => {
   it('checks primitive and object guards accurately', () => {
     expect(isArray([1])).toBe(true);
@@ -136,6 +144,152 @@ describe('compare and clone', () => {
         isNumber(left) && isNumber(right) ? true : undefined,
       ),
     ).toBe(true);
+  });
+
+  it('compares cyclic objects symmetrically', () => {
+    type CyclicRecord = Record<string, unknown> & {
+      self?: CyclicRecord;
+    };
+
+    const left: CyclicRecord = { label: 'same' };
+    const right: CyclicRecord = { label: 'same' };
+
+    left.self = left;
+    right.self = right;
+
+    expect(isEqual(left, right)).toBe(true);
+    expect(isEqual(right, left)).toBe(true);
+
+    const asymmetricLeft: CyclicRecord = { label: 'same' };
+    const asymmetricRight: CyclicRecord = { label: 'same' };
+    const detachedRight: CyclicRecord = { label: 'same' };
+
+    asymmetricLeft.self = asymmetricLeft;
+    asymmetricRight.self = detachedRight;
+    detachedRight.self = detachedRight;
+
+    expect(isEqual(asymmetricLeft, asymmetricRight)).toBe(false);
+    expect(isEqual(asymmetricRight, asymmetricLeft)).toBe(false);
+    expect(isEqualWith(asymmetricLeft, asymmetricRight, () => undefined)).toBe(false);
+    expect(isEqualWith(asymmetricRight, asymmetricLeft, () => undefined)).toBe(false);
+
+    const twoCycleA: CyclicRecord = { label: 'same' };
+    const twoCycleB: CyclicRecord = { label: 'same' };
+
+    twoCycleA.self = twoCycleB;
+    twoCycleB.self = twoCycleA;
+
+    expect(isEqual(left, twoCycleA)).toBe(false);
+    expect(isEqual(twoCycleA, left)).toBe(false);
+    expect(isEqualWith(left, twoCycleA, () => undefined)).toBe(false);
+    expect(isEqualWith(twoCycleA, left, () => undefined)).toBe(false);
+  });
+
+  it('backtracks Map and Set cyclic candidates without poisoning later probes', () => {
+    const mapA = new Map<unknown, unknown>([
+      [{ id: 1 }, createCyclicValue('match')],
+      [{ id: 1 }, createCyclicValue('fallback')],
+    ]);
+    const mapB = new Map<unknown, unknown>([
+      [{ id: 1 }, createCyclicValue('fallback')],
+      [{ id: 1 }, createCyclicValue('match')],
+    ]);
+    const mapDifferent = new Map<unknown, unknown>([
+      [{ id: 1 }, createCyclicValue('fallback')],
+      [{ id: 1 }, createCyclicValue('different')],
+    ]);
+
+    expect(isEqual(mapA, mapB)).toBe(true);
+    expect(isEqual(mapB, mapA)).toBe(true);
+    expect(isEqual(mapA, mapDifferent)).toBe(false);
+    expect(isEqual(mapDifferent, mapA)).toBe(false);
+
+    const setA = new Set<unknown>([createCyclicValue('match'), createCyclicValue('fallback')]);
+    const setB = new Set<unknown>([createCyclicValue('fallback'), createCyclicValue('match')]);
+    const setDifferent = new Set<unknown>([createCyclicValue('fallback'), createCyclicValue('different')]);
+
+    expect(isEqual(setA, setB)).toBe(true);
+    expect(isEqual(setB, setA)).toBe(true);
+    expect(isEqual(setA, setDifferent)).toBe(false);
+    expect(isEqual(setDifferent, setA)).toBe(false);
+
+    const leftFirst = createCyclicValue('first');
+    const leftSecond = createCyclicValue('second');
+    const rightFirst = createCyclicValue('second');
+    const rightSecond = createCyclicValue('first');
+
+    const poisonedMapA = new Map<unknown, unknown>([
+      [{ id: 1 }, leftFirst],
+      [{ id: 1 }, leftSecond],
+      [{ id: 2 }, { ref: leftFirst }],
+    ]);
+    const poisonedMapB = new Map<unknown, unknown>([
+      [{ id: 1 }, rightFirst],
+      [{ id: 1 }, rightSecond],
+      [{ id: 2 }, { ref: rightFirst }],
+    ]);
+
+    expect(isEqual(poisonedMapA, poisonedMapB)).toBe(false);
+    expect(isEqual(poisonedMapB, poisonedMapA)).toBe(false);
+
+    const poisonedSetA = new Set<unknown>([leftFirst, leftSecond, { ref: leftFirst }]);
+    const poisonedSetB = new Set<unknown>([rightFirst, rightSecond, { ref: rightFirst }]);
+
+    expect(isEqual(poisonedSetA, poisonedSetB)).toBe(false);
+    expect(isEqual(poisonedSetB, poisonedSetA)).toBe(false);
+  });
+
+  it('supports isEqualWith customizers inside cycles', () => {
+    type CyclicRecord = Record<string, unknown> & {
+      self?: CyclicRecord;
+    };
+
+    const left: CyclicRecord = { name: 'entry', updatedAt: 1 };
+    const right: CyclicRecord = { name: 'entry', updatedAt: 2 };
+
+    left.self = left;
+    right.self = right;
+
+    expect(
+      isEqualWith(left, right, (_left, _right, key) => (key === 'updatedAt' ? true : undefined)),
+    ).toBe(true);
+    expect(
+      isEqualWith(right, left, (_left, _right, key) => (key === 'updatedAt' ? true : undefined)),
+    ).toBe(true);
+    expect(isEqualWith(left, right, (_left, _right, key) => (key === 'name' ? false : undefined))).toBe(
+      false,
+    );
+    expect(isEqualWith(right, left, (_left, _right, key) => (key === 'name' ? false : undefined))).toBe(
+      false,
+    );
+
+    const sameLeft: CyclicRecord = { name: 'entry' };
+    const sameRight: CyclicRecord = { name: 'entry' };
+    const detachedRight: CyclicRecord = { name: 'entry' };
+
+    sameLeft.self = sameLeft;
+    sameRight.self = detachedRight;
+    detachedRight.self = detachedRight;
+
+    expect(isEqualWith(sameLeft, sameRight, (_l, _r, key) => (key === 'self' ? true : undefined))).toBe(
+      true,
+    );
+    expect(isEqualWith(sameRight, sameLeft, (_l, _r, key) => (key === 'self' ? true : undefined))).toBe(
+      true,
+    );
+
+    const equalLeft: CyclicRecord = { name: 'entry' };
+    const equalRight: CyclicRecord = { name: 'entry' };
+
+    equalLeft.self = equalLeft;
+    equalRight.self = equalRight;
+
+    expect(
+      isEqualWith(equalLeft, equalRight, (_l, _r, key) => (key === 'self' ? false : undefined)),
+    ).toBe(false);
+    expect(
+      isEqualWith(equalRight, equalLeft, (_l, _r, key) => (key === 'self' ? false : undefined)),
+    ).toBe(false);
   });
 
   it('deep clones nested and circular values', () => {
