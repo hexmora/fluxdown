@@ -4,6 +4,9 @@ type PropertyPath = PropertyKey | readonly PropertyKey[];
 
 const isPathArray = (path: PropertyPath): path is readonly PropertyKey[] => isArray(path);
 
+const isUnsafeKey = (key: PropertyKey): boolean =>
+  key === '__proto__' || key === 'constructor' || key === 'prototype';
+
 const toPathSegments = (path: PropertyPath): readonly PropertyKey[] => {
   if (isPathArray(path)) {
     return path;
@@ -135,7 +138,7 @@ export function defaults(target: Record<string, unknown>, ...sources: unknown[])
     }
 
     for (const key of Object.keys(source)) {
-      if (isUndefined(target[key])) {
+      if (!isUnsafeKey(key) && isUndefined(target[key])) {
         target[key] = (source as Record<string, unknown>)[key];
       }
     }
@@ -184,7 +187,7 @@ export const set = <T extends object>(object: T, path: PropertyPath, value: unkn
 
   const segments = toPathSegments(path);
 
-  if (segments.length === 0) {
+  if (segments.length === 0 || segments.some(isUnsafeKey)) {
     return object;
   }
 
@@ -193,7 +196,7 @@ export const set = <T extends object>(object: T, path: PropertyPath, value: unkn
   for (let index = 0; index < segments.length - 1; index += 1) {
     const segment = segments[index]!;
     const nextSegment = segments[index + 1]!;
-    const existing = current[segment];
+    const existing = Object.hasOwn(current, segment) ? current[segment] : undefined;
 
     if (!isObject(existing)) {
       current[segment] = isIndexSegment(nextSegment) ? [] : {};
@@ -250,10 +253,22 @@ export const omit = <T extends object, K extends keyof T>(
 const mergeInto = (
   target: Record<string, unknown>,
   source: Record<string, unknown>,
+  seen = new WeakMap<object, Record<string, unknown>>(),
 ): Record<string, unknown> => {
+  const existing = seen.get(source);
+  if (existing) {
+    return existing;
+  }
+
+  seen.set(source, target);
+
   for (const key of Object.keys(source)) {
+    if (isUnsafeKey(key)) {
+      continue;
+    }
+
     const sourceValue = source[key];
-    const targetValue = target[key];
+    const targetValue = Object.hasOwn(target, key) ? target[key] : undefined;
 
     if (isUndefined(sourceValue)) {
       if (!has(target, key)) {
@@ -266,7 +281,7 @@ const mergeInto = (
     if (isPlainObject(sourceValue)) {
       const base = isPlainObject(targetValue) ? targetValue : {};
 
-      target[key] = mergeInto(base, sourceValue);
+      target[key] = mergeInto(base, sourceValue, seen);
 
       continue;
     }
@@ -278,7 +293,7 @@ const mergeInto = (
         const item = sourceValue[index];
 
         if (isPlainObject(item) && isPlainObject(base[index])) {
-          base[index] = mergeInto(base[index] as Record<string, unknown>, item);
+          base[index] = mergeInto(base[index] as Record<string, unknown>, item, seen);
         } else if (!isUndefined(item)) {
           base[index] = item;
         }
@@ -292,6 +307,7 @@ const mergeInto = (
     target[key] = sourceValue;
   }
 
+  seen.delete(source);
   return target;
 };
 

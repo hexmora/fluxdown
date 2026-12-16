@@ -1,5 +1,4 @@
 import { isArray, isObjectLike, isPlainObject, isUndefined } from './guards';
-import { has } from './object';
 
 type EqualCustomizer = (
   left: unknown,
@@ -9,6 +8,8 @@ type EqualCustomizer = (
   rightParent?: unknown,
 ) => boolean | undefined;
 
+type SeenPairs = WeakMap<object, Set<object>>;
+
 interface CompareValuesParams {
   left: unknown;
 
@@ -16,7 +17,7 @@ interface CompareValuesParams {
 
   customizer?: EqualCustomizer;
 
-  seen?: Map<object, object>;
+  seen?: SeenPairs;
 }
 
 const getByteView = (value: ArrayBufferView): Uint8Array => {
@@ -27,7 +28,7 @@ const compareMaps = (
   left: Map<unknown, unknown>,
   right: Map<unknown, unknown>,
   customizer: EqualCustomizer | undefined,
-  seen: Map<object, object>,
+  seen: SeenPairs,
 ): boolean => {
   if (left.size !== right.size) {
     return false;
@@ -69,7 +70,7 @@ const compareSets = (
   left: Set<unknown>,
   right: Set<unknown>,
   customizer: EqualCustomizer | undefined,
-  seen: Map<object, object>,
+  seen: SeenPairs,
 ): boolean => {
   if (left.size !== right.size) {
     return false;
@@ -159,39 +160,58 @@ const compareValues = ({ left, right, customizer, seen }: CompareValuesParams): 
     return true;
   }
 
-  if (seen?.get(left) === right) {
+  const nextSeen = seen ?? new WeakMap<object, Set<object>>();
+  let activePairs = nextSeen.get(left);
+  if (activePairs?.has(right) || nextSeen.get(right)?.has(left)) {
     return true;
   }
 
-  const nextSeen = seen ?? new Map<object, object>();
+  if (!activePairs) {
+    activePairs = new Set();
+    nextSeen.set(left, activePairs);
+  }
 
-  nextSeen.set(left, right);
+  // Keep only active comparisons so each candidate starts with the same ancestors.
+  activePairs.add(right);
+  try {
+    return compareObjects(left, right, customizer, nextSeen);
+  } finally {
+    activePairs.delete(right);
+    if (activePairs.size === 0) {
+      nextSeen.delete(left);
+    }
+  }
+};
 
+const compareObjects = (
+  left: object,
+  right: object,
+  customizer: EqualCustomizer | undefined,
+  seen: SeenPairs,
+): boolean => {
   if (left instanceof Map || right instanceof Map) {
     return left instanceof Map && right instanceof Map
-      ? compareMaps(left, right, customizer, nextSeen)
+      ? compareMaps(left, right, customizer, seen)
       : false;
   }
 
   if (left instanceof Set || right instanceof Set) {
     return left instanceof Set && right instanceof Set
-      ? compareSets(left, right, customizer, nextSeen)
+      ? compareSets(left, right, customizer, seen)
       : false;
   }
 
-  if (leftIsArray) {
-    const rightArray = right as unknown[];
-
-    if (left.length !== rightArray.length) {
+  if (isArray(left) && isArray(right)) {
+    if (left.length !== right.length) {
       return false;
     }
 
     for (let index = 0; index < left.length; index += 1) {
       const leftItem = left[index];
-      const rightItem = rightArray[index];
+      const rightItem = right[index];
 
       if (customizer) {
-        const customResult = customizer(leftItem, rightItem, index, left, rightArray);
+        const customResult = customizer(leftItem, rightItem, index, left, right);
 
         if (!isUndefined(customResult)) {
           if (!customResult) {
@@ -202,7 +222,7 @@ const compareValues = ({ left, right, customizer, seen }: CompareValuesParams): 
         }
       }
 
-      if (!compareValues({ left: leftItem, right: rightItem, customizer, seen: nextSeen })) {
+      if (!compareValues({ left: leftItem, right: rightItem, customizer, seen })) {
         return false;
       }
     }
@@ -227,7 +247,7 @@ const compareValues = ({ left, right, customizer, seen }: CompareValuesParams): 
   }
 
   for (const key of leftKeys) {
-    if (!has(rightRecord, key)) {
+    if (!Object.hasOwn(rightRecord, key)) {
       return false;
     }
 
@@ -246,7 +266,7 @@ const compareValues = ({ left, right, customizer, seen }: CompareValuesParams): 
       }
     }
 
-    if (!compareValues({ left: leftProp, right: rightProp, customizer, seen: nextSeen })) {
+    if (!compareValues({ left: leftProp, right: rightProp, customizer, seen })) {
       return false;
     }
   }
