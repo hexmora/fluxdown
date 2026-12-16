@@ -8,7 +8,10 @@ type EqualCustomizer = (
   rightParent?: unknown,
 ) => boolean | undefined;
 
-type SeenPairs = WeakMap<object, Set<object>>;
+interface SeenPairs {
+  leftToRight: WeakMap<object, object>;
+  rightToLeft: WeakMap<object, object>;
+}
 
 interface CompareValuesParams {
   left: unknown;
@@ -160,26 +163,32 @@ const compareValues = ({ left, right, customizer, seen }: CompareValuesParams): 
     return true;
   }
 
-  const nextSeen = seen ?? new WeakMap<object, Set<object>>();
-  let activePairs = nextSeen.get(left);
-  if (activePairs?.has(right) || nextSeen.get(right)?.has(left)) {
-    return true;
+  const nextSeen =
+    seen ??
+    ({
+      leftToRight: new WeakMap<object, object>(),
+      rightToLeft: new WeakMap<object, object>(),
+    } satisfies SeenPairs);
+  const seenRight = nextSeen.leftToRight.get(left);
+
+  if (seenRight) {
+    return seenRight === right;
   }
 
-  if (!activePairs) {
-    activePairs = new Set();
-    nextSeen.set(left, activePairs);
+  const seenLeft = nextSeen.rightToLeft.get(right);
+
+  if (seenLeft) {
+    return seenLeft === left;
   }
 
   // Keep only active comparisons so each candidate starts with the same ancestors.
-  activePairs.add(right);
+  nextSeen.leftToRight.set(left, right);
+  nextSeen.rightToLeft.set(right, left);
   try {
     return compareObjects(left, right, customizer, nextSeen);
   } finally {
-    activePairs.delete(right);
-    if (activePairs.size === 0) {
-      nextSeen.delete(left);
-    }
+    nextSeen.leftToRight.delete(left);
+    nextSeen.rightToLeft.delete(right);
   }
 };
 
