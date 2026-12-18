@@ -11,11 +11,14 @@ import { EO } from '../../../consts';
 type ComparableProps = PartialBy<FluxdownRawProps, 'plugins'>;
 
 export const isPropsEqual = (left: ComparableProps, right: ComparableProps): boolean => {
+  if (left === right) {
+    return true;
+  }
+
   return (
-    left === right ||
-    (isBasePropsEqual(left, right) &&
-      left.className === right.className &&
-      shallowEqual(left.style ?? EO, right.style ?? EO) &&
-      isEqual(left.theme ?? 'light', right.theme ?? 'light'))
+    left.className === right.className &&
+    isBasePropsEqual(left, right) &&
+    shallowEqual(left.style ?? EO, right.style ?? EO) &&
+    (left.theme === right.theme || isEqual(left.theme ?? 'light', right.theme ?? 'light'))
   );
 };

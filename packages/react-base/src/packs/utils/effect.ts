@@ -4,11 +4,11 @@ import { assert, defaults, isArray, isObjectLike, isString } from '@fluxdown/uti
 
 import type { EffectItem, StreamingConfig } from '../type';
 
-import { EO } from '../../consts';
+import { EL, EO } from '../../consts';
 
 export const toEffects = (effect: StreamingConfig['effect'] = false): EffectItem[] => {
   if (effect === false) {
-    return [];
+    return EL;
   }
 
   if (effect === true) {

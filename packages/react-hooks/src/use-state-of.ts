@@ -1,6 +1,6 @@
 import type { Distinctor, IReactiveState } from 'stative';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useInsertionEffect, useRef } from 'react';
 import { MutableState } from 'stative';
 
 import { useDeferredUnmount } from './use-deferred-unmount';
@@ -13,7 +13,9 @@ export const useStateOf = <T>(
 ): IReactiveState<T> => {
   const distinctorRef = useRef(distinctor);
 
-  distinctorRef.current = distinctor;
+  useInsertionEffect(() => {
+    distinctorRef.current = distinctor;
+  }, [distinctor]);
 
   const state = useStatic(
     () =>
@@ -25,7 +27,7 @@ export const useStateOf = <T>(
 
   useEffect(flushStoreChanges);
 
-  if (!distinctorRef.current(state.value, value)) {
+  if (!state.closed && !distinctor(state.value, value)) {
     deferStoreChanges(() => state.next(value));
   }
 

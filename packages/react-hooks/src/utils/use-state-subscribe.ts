@@ -3,7 +3,7 @@ import type { IReactiveState } from 'stative';
 import { useCallback } from 'react';
 import { observeState } from 'stative';
 
-import { notifyStoreChange } from './store-changes';
+import { cancelStoreChange, notifyStoreChange } from './store-changes';
 
 export const useStateSubscribe = <T>(state: IReactiveState<T>) =>
   useCallback(
@@ -27,7 +27,13 @@ export const useStateSubscribe = <T>(state: IReactiveState<T>) =>
       active = true;
 
       return () => {
+        if (!active) {
+          return;
+        }
+
         active = false;
+
+        cancelStoreChange(notify);
 
         subscription.unsubscribe();
       };

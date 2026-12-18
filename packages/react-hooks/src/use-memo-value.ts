@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useInsertionEffect, useRef } from 'react';
 
 export type Comparable = object | null | undefined;
 
@@ -8,9 +8,11 @@ export const useMemoValue = <T extends Comparable>(
 ): T => {
   const currentValue = useRef(value);
 
-  if (!compareFn(value, currentValue.current)) {
-    currentValue.current = value;
-  }
+  const memoized = compareFn(value, currentValue.current) ? currentValue.current : value;
 
-  return currentValue.current;
+  useInsertionEffect(() => {
+    currentValue.current = memoized;
+  }, [memoized]);
+
+  return memoized;
 };

@@ -16,6 +16,8 @@ interface SelectorProps {
   key: 'first' | 'second';
 }
 
+const reciprocal = (value: number) => 1 / value;
+
 const equalById = (left: ComparableValue, right: ComparableValue) => left.id === right.id;
 
 const strictWrapper = ({ children }: { children: ReactNode }) => (
@@ -255,4 +257,80 @@ describe('useStateValue', () => {
 
     expect(result.current).toBe(true);
   });
+});
+
+test('recovers cleanly if selector throws on the initial read', () => {
+  const state = MutableState.of(0);
+  let shouldThrow = true;
+
+  const select = (value: number) => {
+    if (shouldThrow) {
+      throw new Error('selector failed');
+    }
+
+    return value * 2;
+  };
+
+  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+  try {
+    expect(() => renderHook(() => useStateValue(state, select))).toThrow('selector failed');
+
+    shouldThrow = false;
+
+    const { result } = renderHook(() => useStateValue(state, select));
+
+    expect(result.current).toBe(0);
+
+    act(() => state.next(5));
+
+    expect(result.current).toBe(10);
+  } finally {
+    consoleError.mockRestore();
+  }
+});
+
+test('returns the correct selected snapshot when the store switches between signed zeros', () => {
+  const state = MutableState.of(0);
+  const { result } = renderHook(() => useStateValue(state, reciprocal));
+
+  expect(result.current).toBe(Infinity);
+
+  act(() => state.next(-0));
+
+  expect(result.current).toBe(-Infinity);
+});
+
+test('keeps one live subscription through StrictMode replay and removes it before further updates', () => {
+  const state = MutableState.of(0);
+  const observe = jest.spyOn(state, 'observe');
+  const select = jest.fn((value: number) => value);
+  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+  try {
+    const { result, unmount } = renderHook(() => useStateValue(state, select), {
+      reactStrictMode: true,
+    });
+
+    const subscriptions = observe.mock.results.map(({ value }) => value);
+
+    expect(subscriptions.length).toBeGreaterThanOrEqual(1);
+    expect(subscriptions.filter(({ closed }) => !closed)).toHaveLength(1);
+
+    act(() => state.next(1));
+
+    expect(result.current).toBe(1);
+
+    unmount();
+
+    expect(subscriptions.every(({ closed }) => closed)).toBe(true);
+
+    select.mockClear();
+    act(() => state.next(2));
+
+    expect(select).not.toHaveBeenCalled();
+    expect(consoleError).not.toHaveBeenCalled();
+  } finally {
+    consoleError.mockRestore();
+  }
 });

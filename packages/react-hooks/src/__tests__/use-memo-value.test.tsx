@@ -1,4 +1,5 @@
-import { renderHook } from '@testing-library/react';
+import { act, render, renderHook } from '@testing-library/react';
+import { startTransition, Suspense, useState } from 'react';
 
 import { useMemoValue } from '..';
 
@@ -26,4 +27,48 @@ describe('useMemoValue', () => {
 
     expect(result.current).toBe(changed);
   });
+});
+
+test('retains the committed equivalent value after an abandoned render', async () => {
+  const suspended = new Promise<never>(() => {});
+  const attempted = jest.fn();
+  let update: (index: number) => void = jest.fn();
+  const values = [
+    { id: 1, label: 'original' },
+    { id: 2, label: 'abandoned' },
+    { id: 1, label: 'equivalent' },
+  ];
+
+  function Value({ index }: { index: number }) {
+    const current = useMemoValue(values[index], (left, right) => left.id === right.id);
+
+    if (index === 1) {
+      attempted();
+
+      throw suspended;
+    }
+
+    return <output>{current.label}</output>;
+  }
+
+  function Harness() {
+    const [index, setIndex] = useState(0);
+    update = setIndex;
+
+    return (
+      <Suspense fallback={null}>
+        <Value index={index} />
+      </Suspense>
+    );
+  }
+
+  const view = render(<Harness />);
+
+  await act(async () => startTransition(() => update(1)));
+
+  expect(attempted).toHaveBeenCalled();
+
+  act(() => update(2));
+
+  expect(view.container.textContent).toBe('original');
 });
